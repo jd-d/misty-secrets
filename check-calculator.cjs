@@ -88,3 +88,21 @@ assert(setup('impossible[1].result.valid'));
 assert(!setup('impossible[2].result'));
 near(setup('impossible[1].result.actual'),4.2);
 console.log('Bench volume, nicotine and ingredient locks, no-booster limits, and infeasible fixed bottles verified.');
+
+setup(`
+ const selected={id:'draft-regression'};
+ function renderBenchCards(){}
+ benchEditing=true;
+ getBenchSession();
+ benchSession.amounts[1].ml=1;
+ updateBenchChanges(benchSession);
+ setBenchIngredientLock(1,true);
+`);
+assert.equal(setup('benchSession.amounts[1].ml'),1);
+assert.equal(setup('benchSession.amounts[1].locked'),true);
+assert.equal(setup('!!parts[1].locked'),false,'the preview lock applies only with the draft');
+setup('mixSettings.nicotineLocked=false;getBenchSession(calculate(),true);');
+assert.equal(setup('benchSession.amounts[1].ml'),1);
+assert.equal(setup('benchSession.amounts[1].locked'),true);
+assert.equal(setup('benchSession.changed'),true);
+console.log('Staged volumes survive ingredient and nicotine lock changes.');
