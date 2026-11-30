@@ -112,50 +112,63 @@ function benchUsesMl(){
 }
 
 function benchRowValues(p){
- const amount=benchSession?.amounts.find(a=>a.id===p.id);
- const ml=amount?.ml??p.pct*volume/100;
+ const amount=benchUsesMl()&&benchSession?.amounts.find(a=>a.id===p.id);
+ const ml=amount?amount.ml:p.pct*volume/100;
  const reference=benchSession?.original.volume??volume;
  const max=ingredients[p.id].max;
  // Give each slider enough travel to explore above the reference batch.
  const range=Math.max(ml,reference*max/100*2);
  const step=max<=2?.001:.01;
- return {ml,range,step};
+ return {amount,ml,range,step};
+}
+
+function flexibleBenchTotal(session=benchSession){
+ if(!session)return volume;
+ return session.original.base+session.original.booster+session.amounts.reduce((sum,p)=>sum+p.ml,0);
+}
+
+function flexibleIngredientMl(percent,otherMl,currentMl){
+ if(otherMl<=benchEpsilon)return percent===100?currentMl:percent===0?0:null;
+ if(percent>=100)return null;
+ return percent*otherMl/(100-percent);
+}
+
+function partEditMl(index,value,unit){
+ const p=parts[index];
+ const {amount,ml}=benchRowValues(p);
+ if(unit==='g')return value/StrengthEngine.effective(amount||p,ingredients).density;
+ if(unit==='ml')return value;
+ return flexibleIngredientMl(value,flexibleBenchTotal()-ml,ml);
 }
 
 function syncBenchAmounts(){
  const useMl=benchUsesMl();
- const unit=useMl?'ml':'%';
- const displayedVolume=benchSession
-  ? benchSession.original.base+benchSession.original.booster+benchSession.amounts.reduce((sum,p)=>sum+p.ml,0)
-  : volume;
- $$('[data-pct]').forEach(input=>{
-  const p=parts[+input.dataset.pct];
-  const {ml}=benchRowValues(p);
-  const label=input.closest('label');
-  const row=input.closest('.ingredient-row');
-  const staged=useMl&&benchSession?.amounts.find(a=>a.id===p.id);
+ const displayedVolume=useMl?flexibleBenchTotal():volume;
+ $$('#ingredientRows .ingredient-amounts').forEach(group=>{
+  const percent=group.querySelector('[data-pct]');
+  const absolute=group.querySelector('[data-absolute]');
+  const row=group.closest('.ingredient-row');
+  const p=parts[+percent.dataset.pct];
+  const {amount,ml,step,range}=benchRowValues(p);
+  const ingredient=StrengthEngine.effective(amount||p,ingredients);
   const share=useMl&&displayedVolume>benchEpsilon?ml/displayedVolume*100:p.pct;
   const note=row.querySelector('[data-part-taste]');
   if(note)note.hidden=share<=ingredients[p.id].soft;
-  row.querySelector('[data-lock]').checked=!!(staged||p).locked;
-  input.min='0';
-  input.step=useMl?'any':'.001';
-  if(useMl)input.removeAttribute('max');
-  else input.max=ingredients[p.id].max;
-  if(document.activeElement!==input||input.dataset.unit!==unit)input.value=benchNumber(useMl?ml:p.pct);
-  input.dataset.unit=unit;
-  input.setAttribute('aria-label',StrengthEngine.effective(p,ingredients).name+(useMl?' millilitres':' percentage'));
-  label.querySelector('[data-part-unit]').textContent=unit;
-  label.querySelector('[data-part-share]').textContent=useMl&&displayedVolume>benchEpsilon?benchNumber(share)+'%':'';
- });
- $$('[data-range]').forEach(input=>{
-  const p=parts[+input.dataset.range],max=ingredients[p.id].max;
-  const {ml,step,range}=benchRowValues(p);
-  input.dataset.unit=unit;
-  input.setAttribute('aria-label',StrengthEngine.effective(p,ingredients).name+(useMl?' amount in millilitres':' amount in percent'));
-  input.max=useMl?range:max;
-  input.step=useMl?step:max<=2?.01:.1;
-  input.value=useMl?ml:p.pct;
+  row.querySelector('[data-lock]').checked=!!(amount||p).locked;
+  percent.max=ingredients[p.id].max;
+  percent.value=benchNumber(share);
+  percent.dataset.unit='%';
+  absolute.dataset.unit=mixingUnit;
+  absolute.value=benchNumber(mixingUnit==='g'?ml*ingredient.density:ml);
+  absolute.setAttribute('aria-label',ingredient.name+(mixingUnit==='g'?' grams':' millilitres'));
+  group.querySelector('[data-part-unit]').textContent=mixingUnit;
+
+  const slider=row.querySelector('[data-range]');
+  slider.dataset.unit=useMl?'ml':'%';
+  slider.setAttribute('aria-label',ingredient.name+(useMl?' amount in millilitres':' amount in percent'));
+  slider.max=useMl?range:ingredients[p.id].max;
+  slider.step=useMl?step:ingredients[p.id].max<=2?.01:.1;
+  slider.value=useMl?ml:p.pct;
  });
 }
 
@@ -293,9 +306,9 @@ function renderBenchCards(){
  const scale=Math.max(original.volume,...options.filter(o=>o.result).map(o=>o.size));
  $('#benchReference').textContent=`Original · ${benchNumber(original.volume)} ml · ${formatNicotine(original.nicotine)} mg/ml${session.name?' · '+session.name+' suggestion':''}`;
  help.textContent=benchEditing
-  ? 'Edit in ml, then apply a bottle. The main mix stays as it was until you apply.'
-  : flexibleVolume?'Edit flavours in ml. Other ingredients keep their amounts.'
-   :'Choose Edit & compare to try the same ml edit in all three bottles.';
+  ? 'Percentages beside the sliders describe the flexible bottle. Apply a bottle to update the recipe.'
+  : flexibleVolume?'Edit the percentage or amount. Other ingredients keep their amounts.'
+   :'Choose Edit & compare to try the same ingredient changes in all three bottles.';
  root.innerHTML=options.map(({mode,name,size,result,reason})=>`<article class="bench-card">
   <h3>${name}</h3>
   <p class="bench-metrics">${result?`${benchNumber(size)} ml <span>· ${formatNicotine(result.actual)} mg/ml</span>`:'Unavailable'}</p>

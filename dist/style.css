@@ -554,3 +554,16 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;f
  .bench-cards{gap:4px}
  .bench-card{padding-inline:4px}
 }
+
+.build-id{font:500 11px var(--mono);color:var(--faint);letter-spacing:-.01em}
+.ingredient-amounts{display:flex;align-items:center;gap:10px}
+.ingredient-amounts .number{width:68px}
+.scale-precision{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--receipt-muted);font-size:12px}
+.scale-precision .select{min-inline-size:7rem;padding:5px 32px 5px 10px;background-position:right 10px center}
+.scale-review{margin:0 0 10px}
+.grams .scale-note{display:block;white-space:normal;max-width:15ch;margin-inline-start:auto}
+@media(max-width:720px){
+ .ingredient-row:has(.ingredient-amounts) .slider-wrap{grid-column:1/-1;grid-row:auto}
+ .ingredient-amounts{grid-column:1/-1;grid-row:2;justify-content:flex-end;margin-top:8px}
+ .ingredient-row .ingredient-amounts .percent{margin-top:0}
+}
