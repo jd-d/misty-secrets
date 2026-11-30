@@ -176,3 +176,29 @@ assert.equal(setup('recipeBatchVolume({volume:10,mixSettings:{batchVolume:9.96}}
 assert.equal(setup('recipeBatchVolume({volume:10})'),10);
 assert.equal(setup('recipeBatchVolume({volume:10,mixSettings:{batchVolume:-1}})'),10);
 console.log('16-flavour search yields control and saved batch volumes use the current recipe settings.');
+
+vm.runInContext(fs.readFileSync('dist/flavour-profile.js','utf8'),ctx);
+setup(`
+ parts=[{id:16,pct:30,role:'berry'},{id:17,pct:15,role:'candy'},{id:3,pct:1,role:'cool',locked:true}];
+ volume=10;target=6;mixSettings=defaultMixSettings();
+ const originalProfile=captureBench();
+ const oldProfile=estimateFlavour(originalProfile.amounts,10);
+ const lessSweet=tuneFlavour(originalProfile,originalProfile.amounts,{sweet:{value:oldProfile.sweet-10,weight:3}},
+  {flexible:false,nicotine:true},new Set([3]),{16:50,17:35,3:2});
+ const trialAmounts=originalProfile.amounts.map(p=>({...p,ml:p.ml+(p.id===17?.6:0)}));
+ const character=tuneFlavour(originalProfile,trialAmounts,{cassis:{value:oldProfile.cassis,weight:4}},
+  {flexible:true,nicotine:true},new Set([17,3]),{16:50,17:35,3:2});
+`);
+assert(setup('lessSweet.bottle.result.valid'));
+assert(setup('lessSweet.score.sweet<oldProfile.sweet-3'));
+near(setup('lessSweet.bottle.result.actual'),6);
+near(setup('lessSweet.bottle.result.rows.find(r=>r.id===3).ml'),.1);
+assert(setup('character.bottle.result.valid'));
+near(setup('character.bottle.result.actual'),6);
+near(setup('character.bottle.result.rows.find(r=>r.id===17).ml'),2.1);
+assert(setup('Math.abs(character.score.cassis-oldProfile.cassis)<Math.abs(estimateFlavour(trialAmounts,10.6).cassis-oldProfile.cassis)'));
+assert(setup('character.bottle.parts.find(p=>p.id===16).pct<=50'));
+assert(setup('compareBench(originalProfile,originalProfile.amounts.map(p=>p.id===3?{...p,ml:.3}:p))[0].result.rows.find(r=>r.id===3).pct>2'));
+assert.equal(setup('tasteReference(ingredients[3])'),2);
+assert(setup('flavourProfileGoals(oldProfile,{intensity:oldProfile.intensity/2},["cool"]).cassis.value<oldProfile.cassis'));
+console.log('Flavour proposals respect nicotine and ingredient locks, retain pinned character, and allow manual taste overrides.');

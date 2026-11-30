@@ -576,3 +576,23 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;f
 .overwrite-choices{border:1px solid var(--line);padding:10px}
 .overwrite-choices label{display:flex;gap:8px;align-items:baseline}
 .overwrite-choices small{display:block;color:var(--muted)}
+
+.bench-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.character-drift{margin:2px 0 8px}
+.flavour-profile{margin:12px 0 20px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
+.flavour-profile summary{cursor:pointer;font-weight:650}
+.flavour-profile>p{margin:8px 0}
+.profile-axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:12px 0}
+.profile-axis{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;font-size:.82rem}
+.profile-axis output{font-variant-numeric:tabular-nums;margin-left:4px}
+.profile-axis input[type=range]{margin:0}
+.profile-axis small{min-width:42px;text-align:right;font-size:.7rem}
+.profile-pin{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.profile-pin .sr-only{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#profilePlan .actions{margin-top:8px}
+#profilePlan .bench-diff{max-height:160px}
+.ingredient-row:has([data-part-reference]) .slider-wrap{position:relative}
+.taste-marker{position:absolute;top:100%;width:7px;height:7px;border-radius:50%;background:var(--purple);transform:translateX(-50%);pointer-events:none}
+.taste-reference{grid-column:1/-1;margin-top:8px}
+@media(max-width:850px){.bench-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.profile-axes{grid-template-columns:1fr}}
