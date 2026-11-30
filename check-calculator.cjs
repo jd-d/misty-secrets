@@ -3,8 +3,8 @@ const ctx={window:{},structuredClone,toast:()=>{}};vm.createContext(ctx);vm.runI
 vm.runInContext(fs.readFileSync('dist/data.js','utf8'),ctx);
 vm.runInContext('const SEED=window.SEED;const ingredients=SEED.ingredients;let parts=[],target=6,volume=10,edited=false;',ctx);
 const src=fs.readFileSync('dist/app.js','utf8');
-vm.runInContext(src.slice(src.indexOf('function calculate('),src.indexOf('function choose(')),ctx);
-vm.runInContext(src.slice(src.indexOf('function balanceInputs('),src.indexOf('function applyAutomaticBalance(')),ctx);
+vm.runInContext(src.slice(src.indexOf('function defaultMixSettings('),src.indexOf('function choose(')),ctx);
+vm.runInContext('let mixSettings=defaultMixSettings()',ctx);vm.runInContext(src.slice(src.indexOf('function balanceInputs('),src.indexOf('function applyAutomaticBalance(')),ctx);
 let checks=0;
 for(let recipe=0;recipe<11;recipe++)for(const target of [6,6.5,7,7.5,8])for(const volume of [10,20,30,50,100]){
  vm.runInContext(`parts=structuredClone(SEED.recipes[${recipe}].parts);target=${target};volume=${volume};fit();`,ctx);
@@ -18,3 +18,27 @@ assert.ok(Math.abs(r.totalG-11.306)<.001);
 assert.equal(vm.runInContext('calculate([{id:2,pct:75,role:"test"}],6,10).valid',ctx),false);
 assert.equal(vm.runInContext('calculate([],8,10).actual',ctx),8);
 console.log(`${checks} recipe/strength/batch combinations verified; reference weights and infeasible mix checks passed.`);
+
+const setup=code=>vm.runInContext(code,ctx);
+setup('parts=[{id:16,pct:50,role:"berry"}];volume=10;target=3;mixSettings={...defaultMixSettings(),baseNic:0};');
+assert.equal(setup('calculate().actual'),3);
+assert.equal(setup('calculate().booster'),0);
+assert.equal(setup('calculate().rows.find(row=>row.id===0).name'),'Neutral base 0 mg/ml');
+setup('target=0;fit()');
+assert.ok(setup('calculate().valid'));
+assert.ok(setup('calculate().actual')<1e-8);
+setup('parts=[];target=0;mixSettings.baseNic=6;');
+assert.equal(setup('calculate().valid'),false,'a 6 mg/ml base cannot stand in for a nicotine-free base');
+setup('mixSettings={nicotineLocked:false,boosterAvailable:true,boosterPct:10,baseNic:0};parts=[{id:16,pct:50,role:"berry"}];');
+assert.equal(setup('calculate().actual'),5);
+setup('parts[0].pct=25');
+assert.equal(setup('calculate().actual'),3.5);
+assert.equal(setup('calculate().booster'),1);
+setup('mixSettings.boosterAvailable=false');
+assert.equal(setup('calculate().actual'),1.5);
+assert.equal(setup('calculate().booster'),0);
+setup('mixSettings.nicotineLocked=true;target=2');
+assert.equal(setup('calculate().valid'),false);
+setup('target=1.5');
+assert.equal(setup('calculate().actual'),1.5);
+console.log('Zero and sub-6 targets, manual booster, live nicotine and no-booster calculations passed.');
