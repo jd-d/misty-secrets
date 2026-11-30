@@ -28,7 +28,7 @@ function bindNicotineControls(){
   if(e.target.checked&&current.valid)target=current.actual;
   mixSettings.nicotineLocked=e.target.checked;
   strengthUndo=null;
-  renderWeights();
+  renderWeights({preserveBenchDraft:true});
  };
  $('#baseNic').onchange=e=>{
   mixSettings.baseNic=+e.target.value;
@@ -192,15 +192,7 @@ function mixSuggestions(ps=parts){
 function chooseSuggestion(surprise=false){
  const suggestions=mixSuggestions();
  if(!suggestions.length){toast('Add or unlock a flavour that can change within the current mix settings.');return;}
- const apply=({name,parts:proposal})=>{
-  parts=proposal;
-  strengthUndo=null;
-  edited=true;
-  if($('#modal').open)$('#modal').close();
-  renderParts();
-  renderWeights();
-  toast(name+' applied to the bench.');
- };
+ const apply=suggestion=>previewBenchSuggestion(suggestion);
  const random=()=>apply(suggestions[Math.floor(Math.random()*suggestions.length)]);
  if(surprise){random();return;}
  openModal(`<h2>Choose a flavour profile</h2>${suggestions.map((s,n)=>`<button class="choice" data-suggestion="${n}"><span>${s.name}<br><small>${s.display.filter(p=>p.pct>=.001).map(p=>esc(StrengthEngine.effective(p,ingredients).name)+' '+p.pct.toFixed(2)+'%').join(' · ')}</small></span><span>↗</span></button>`).join('')}<div class="actions"><button id="surpriseChoice" class="secondary">Surprise me</button></div>`);

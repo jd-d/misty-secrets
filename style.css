@@ -521,3 +521,36 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;f
 .nicotine-controls{display:grid;align-content:start;gap:10px}
 #boosterSlot:empty{display:none}
 #boosterSlot>button{margin:12px clamp(18px, 4vw, 32px)}
+
+/* The same bottle comparison is inline on desktop and collapsible on mobile. */
+.mix-compare{margin:16px 0 20px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.bench-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.bench-heading h3{margin:0}
+.bench-reference{margin:6px 0 0;font-weight:700;font-size:.78rem}
+#benchHelp{margin:5px 0 10px}
+#benchDrawer summary{font-size:.82rem;cursor:pointer}
+.bench-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bench-card{border:1px solid var(--line);border-radius:10px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+.bench-card h3{font-family:var(--sans);font-size:.8rem;margin:0;min-height:2.5em;display:grid;place-items:center}
+.bench-metrics{font-size:.78rem;font-weight:700;margin:0 0 9px}
+.bench-metrics span{white-space:nowrap}
+.bench-bottle{width:42px;height:68px;border:1px solid currentColor;border-radius:10px 10px 7px 7px;position:relative;margin:8px 0}
+.bench-bottle::before{content:"";position:absolute;width:24px;height:6px;top:-7px;left:8px;border:1px solid currentColor;border-radius:2px 2px 0 0}
+.bench-liquid{position:absolute;inset:3px;display:flex;flex-direction:column-reverse;overflow:hidden;border-radius:7px 7px 4px 4px}
+.bench-liquid span{flex-shrink:0}
+.bench-diff{width:100%;max-height:105px;overflow:auto;margin:3px 0 8px;padding:0;list-style:none;text-align:left;font-size:.72rem}
+.bench-diff li{display:flex;gap:5px;align-items:baseline;margin:4px 0}
+.bench-diff small{display:block;color:var(--muted)}
+.bench-swatch{width:7px;height:7px;border-radius:2px;flex:none}
+.bench-card button{font-size:.72rem;padding:5px 7px;margin-top:auto;min-height:32px}
+.bench-card button:disabled{opacity:.55;cursor:default}
+.bench-unavailable{margin:auto 0}
+[data-part-share]{display:block;text-align:right;color:var(--muted)}
+@media (min-width:721px){
+ #benchDrawer summary{display:none}
+}
+@media (max-width:420px){
+ .mix-compare{padding:9px}
+ .bench-cards{gap:4px}
+ .bench-card{padding-inline:4px}
+}
