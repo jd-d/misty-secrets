@@ -13,7 +13,7 @@ function roundDisplayMatch(a,b){
  return a.toFixed(3)===b.toFixed(3);
 }
 
-function scaleRoundPlans(original,precision,keepVolume,keepNicotine){
+function* scaleRoundSearch(original,precision,keepVolume,keepNicotine){
  const factor=10**precision;
  const {settings,amounts}=original;
  const formulations=amounts.map(part=>{
@@ -98,18 +98,23 @@ function scaleRoundPlans(original,precision,keepVolume,keepNicotine){
   }
  }
 
- function visit(index,used,nicotine,change){
-  if(index===formulations.length){finish(used,nicotine,change);return;}
+ let combinations=0;
+ function* visit(index,used,nicotine,change){
+  if(index===formulations.length){
+   finish(used,nicotine,change);
+   if(++combinations%32===0)yield;
+   return;
+  }
   const {ingredient,old,ticks}=formulations[index];
   for(const tick of ticks){
    const grams=tick/factor;
    const ml=grams/ingredient.density;
    trial[index]=tick;
    chosenMl[index]=ml;
-   visit(index+1,used+ml,nicotine+ml*ingredient.nic,change+Math.abs(grams-old));
+   yield* visit(index+1,used+ml,nicotine+ml*ingredient.nic,change+Math.abs(grams-old));
   }
  }
- visit(0,0,0,0);
+ yield* visit(0,0,0,0);
 
  if(best.both)return [{...best.both,label:'Keep volume and nicotine'}];
  const choices=[];
@@ -125,6 +130,20 @@ function scaleRoundPlans(original,precision,keepVolume,keepNicotine){
   add(best.nearest,'Smallest weight changes');
  }
  return choices;
+}
+
+async function scaleRoundPlans(original,precision,keepVolume,keepNicotine,stillOpen){
+ const search=scaleRoundSearch(original,precision,keepVolume,keepNicotine);
+ while(stillOpen()){
+  await new Promise(resolve=>setTimeout(resolve,0));
+  if(!stillOpen())return null;
+  const deadline=performance.now()+8;
+  do{
+   const step=search.next();
+   if(step.done)return step.value;
+  }while(performance.now()<deadline);
+ }
+ return null;
 }
 
 function applyScaleRound(plan,original,precision,keepVolume,keepNicotine){
@@ -154,7 +173,7 @@ function applyScaleRound(plan,original,precision,keepVolume,keepNicotine){
  toast('Rounded weights applied. Save the recipe to keep them.');
 }
 
-function roundToScale(){
+async function roundToScale(){
  if(benchEditing&&benchSession?.changed){
   toast('Apply or discard the comparison before rounding the recipe.');
   return;
@@ -162,7 +181,15 @@ function roundToScale(){
  const original=captureBench();
  if(!original||mixingUnit!=='g')return;
  const precision=weightPrecision,keepVolume=!flexibleVolume,keepNicotine=mixSettings.nicotineLocked;
- const plans=scaleRoundPlans(original,precision,keepVolume,keepNicotine);
+ const modal=$('#modal');
+ openModal(`<h2>Round to my scale</h2><p id="roundSearch" role="status">Finding nearby scale readings…</p>
+  <div class="actions"><button id="cancelRound" class="secondary">Cancel</button></div>`);
+ const searchStatus=$('#roundSearch');
+ const stillOpen=()=>modal.open&&searchStatus.isConnected;
+ $('#cancelRound').onclick=()=>modal.close();
+ $('#cancelRound').focus();
+ const plans=await scaleRoundPlans(original,precision,keepVolume,keepNicotine,stillOpen);
+ if(!plans||!stillOpen())return;
  const factor=10**precision;
  const rows=[
   ...original.amounts.map((p,i)=>{
@@ -194,6 +221,7 @@ function roundToScale(){
   ${plans.length?`${bothMissed?'<p>No nearby set of weights keeps both targets at this scale precision.</p>':''}<div class="round-plans">${markup}</div>`:'<p>No nearby scale readings fit the current ingredient limits.</p>'}
   <div class="actions"><button id="cancelRound" class="secondary">Cancel</button></div>`);
  $('#cancelRound').onclick=()=>$('#modal').close();
+ $('#cancelRound').focus();
  $$('[data-round-apply]').forEach(button=>button.onclick=()=>{
   applyScaleRound(plans[+button.dataset.roundApply],original,precision,keepVolume,keepNicotine);
  });
