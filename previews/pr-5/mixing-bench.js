@@ -58,10 +58,16 @@ function benchSignature(){
  return JSON.stringify([selected.id,volume,mixSettings,target,parts]);
 }
 
-function getBenchSession(result){
- if(!benchSession||benchSession.signature!==benchSignature()){
-  const original=captureBench(result);
-  benchSession=original&&{original,amounts:original.amounts.map(p=>({...p})),signature:benchSignature(),changed:false};
+function getBenchSession(result,preserveDraft=false){
+ const signature=benchSignature();
+ if(benchSession?.signature!==signature){
+  if(preserveDraft&&benchSession&&(benchEditing||benchSession.changed)){
+   // A lock change leaves the original comparison reference and draft intact.
+   benchSession.signature=signature;
+  }else{
+   const original=captureBench(result);
+   benchSession=original&&{original,amounts:original.amounts.map(p=>({...p})),signature,changed:false};
+  }
  }
  return benchSession;
 }
@@ -118,6 +124,7 @@ function benchRowValues(p){
 
 function syncBenchAmounts(){
  const useMl=benchUsesMl();
+ const unit=useMl?'ml':'%';
  const displayedVolume=benchSession
   ? benchSession.original.base+benchSession.original.booster+benchSession.amounts.reduce((sum,p)=>sum+p.ml,0)
   : volume;
@@ -125,19 +132,27 @@ function syncBenchAmounts(){
   const p=parts[+input.dataset.pct];
   const {ml}=benchRowValues(p);
   const label=input.closest('label');
+  const row=input.closest('.ingredient-row');
+  const staged=useMl&&benchSession?.amounts.find(a=>a.id===p.id);
+  const share=useMl&&displayedVolume>benchEpsilon?ml/displayedVolume*100:p.pct;
+  const note=row.querySelector('[data-part-taste]');
+  if(note)note.hidden=share<=ingredients[p.id].soft;
+  row.querySelector('[data-lock]').checked=!!(staged||p).locked;
   input.min='0';
   input.step=useMl?'any':'.001';
   if(useMl)input.removeAttribute('max');
   else input.max=ingredients[p.id].max;
-  if(document.activeElement!==input||input.dataset.unit!==(useMl?'ml':'%'))input.value=benchNumber(useMl?ml:p.pct);
-  input.dataset.unit=useMl?'ml':'%';
+  if(document.activeElement!==input||input.dataset.unit!==unit)input.value=benchNumber(useMl?ml:p.pct);
+  input.dataset.unit=unit;
   input.setAttribute('aria-label',StrengthEngine.effective(p,ingredients).name+(useMl?' millilitres':' percentage'));
-  label.querySelector('[data-part-unit]').textContent=useMl?'ml':'%';
-  label.querySelector('[data-part-share]').textContent=useMl&&displayedVolume>benchEpsilon?benchNumber(ml/displayedVolume*100)+'%':'';
+  label.querySelector('[data-part-unit]').textContent=unit;
+  label.querySelector('[data-part-share]').textContent=useMl&&displayedVolume>benchEpsilon?benchNumber(share)+'%':'';
  });
  $$('[data-range]').forEach(input=>{
   const p=parts[+input.dataset.range],max=ingredients[p.id].max;
   const {ml,step,range}=benchRowValues(p);
+  input.dataset.unit=unit;
+  input.setAttribute('aria-label',StrengthEngine.effective(p,ingredients).name+(useMl?' amount in millilitres':' amount in percent'));
   input.max=useMl?range:max;
   input.step=useMl?step:max<=2?.01:.1;
   input.value=useMl?ml:p.pct;
@@ -165,7 +180,33 @@ function applyBenchOption(option){
  toast(option.name+' applied. Save as my recipe to keep it.');
 }
 
-function editBenchPart(index,value,source){
+function updateBenchChanges(session){
+ session.changed=session.amounts.some(p=>{
+  const original=session.original.amounts.find(a=>a.id===p.id);
+  return Math.abs(p.ml-(original?.ml??0))>benchEpsilon||!!p.locked!==!!original?.locked;
+ });
+}
+
+function setBenchIngredientLock(index,locked){
+ const p=parts[index];
+ const staged=benchSession?.amounts.find(a=>a.id===p.id);
+ if(benchEditing&&staged){
+  staged.locked=locked;
+  updateBenchChanges(benchSession);
+  renderBenchCards();
+  return;
+ }
+ p.locked=locked;
+ if(locked)delete p.balanceBasePct;
+ if(flexibleVolume&&staged){
+  staged.locked=locked;
+  benchSession.original.amounts.find(a=>a.id===p.id).locked=locked;
+ }
+ balanceUndo=null;
+ renderWeights({preserveBenchDraft:flexibleVolume});
+}
+
+function editBenchPart(index,value){
  const session=getBenchSession();
  if(!session||!Number.isFinite(value)){
   syncBenchAmounts();
@@ -177,13 +218,12 @@ function editBenchPart(index,value,source){
  p.ml=Math.max(0,value);
  p.locked=Math.abs(p.ml-(session.original.amounts.find(a=>a.id===p.id)?.ml??0))>benchEpsilon||
   !!session.original.amounts.find(a=>a.id===p.id)?.locked;
- session.changed=session.amounts.some(p=>Math.abs(p.ml-(session.original.amounts.find(a=>a.id===p.id)?.ml??0))>benchEpsilon);
+ updateBenchChanges(session);
  if(flexibleVolume&&!benchEditing){
   const option=compareBench(session.original,session.amounts)[0];
   if(option.result){
    installBenchResult(option);
    session.signature=benchSignature();
-   source.closest('.ingredient-row').querySelector('[data-lock]').checked=!!p.locked;
    renderWeights();
    return;
   }
@@ -266,8 +306,8 @@ function renderBenchCards(){
  if(focusKey)root.querySelector(`[data-bench-apply="${focusKey}"]`)?.focus();
 }
 
-function renderMixBench(result){
- if(!getBenchSession(result)&&!flexibleVolume)benchEditing=false;
+function renderMixBench(result,preserveDraft){
+ if(!getBenchSession(result,preserveDraft)&&!flexibleVolume)benchEditing=false;
  syncBatchSelect();
  syncBenchAmounts();
  renderBenchCards();

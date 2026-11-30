@@ -28,7 +28,7 @@ function bindNicotineControls(){
   if(e.target.checked&&current.valid)target=current.actual;
   mixSettings.nicotineLocked=e.target.checked;
   strengthUndo=null;
-  renderWeights();
+  renderWeights({preserveBenchDraft:true});
  };
  $('#baseNic').onchange=e=>{
   mixSettings.baseNic=+e.target.value;
