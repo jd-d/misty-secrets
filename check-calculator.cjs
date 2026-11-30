@@ -122,3 +122,57 @@ assert.equal(setup('flexibleIngredientMl(100,12,3)'),null);
 assert.equal(setup('flexibleIngredientMl(100,0,3)'),3);
 assert.equal(setup('flexibleIngredientMl(0,12,3)'),0);
 console.log('Scale increments and flexible-bottle percentage conversions verified.');
+
+vm.runInContext(fs.readFileSync('dist/scale-rounding.js','utf8'),ctx);
+setup(`function completeScaleSearch(...args){
+ const search=scaleRoundSearch(...args);
+ let step;
+ do{step=search.next();}while(!step.done);
+ return step.value;
+}`);
+assert.deepEqual(Array.from(setup('scaleTicks(.18,10)')),[1,2]);
+assert.deepEqual(Array.from(setup('scaleTicks(.2,10)')),[2]);
+setup(`
+ parts=[{id:16,pct:30,role:'berry'},{id:17,pct:5,role:'candy'},{id:12,pct:.24,role:'cooling',locked:true}];
+ volume=10;target=6;mixSettings=defaultMixSettings();
+ const roundOriginal=captureBench();
+ const coarsePlans=completeScaleSearch(roundOriginal,1,true,true);
+`);
+const plans=setup('coarsePlans');
+assert(plans.length>=1);
+for(const plan of plans){
+ const old=setup('roundOriginal');
+ assert(plan.size>0&&Math.abs(plan.size-old.volume)<.6);
+ assert(plan.baseGrams>=0&&plan.boosterGrams>=0);
+ near(plan.baseGrams*10,Math.round(plan.baseGrams*10));
+ near(plan.boosterGrams*10,Math.round(plan.boosterGrams*10));
+ assert(plan.ticks.every(Number.isInteger));
+ assert(plan.ticks[2]===0,'the small additive cannot round up past the ingredient cap');
+ if(plan.label.startsWith('Keep volume'))assert.equal(plan.size.toFixed(3),old.volume.toFixed(3));
+ if(plan.label.includes('Keep nicotine'))assert.equal(plan.actual.toFixed(3),old.nicotine.toFixed(3));
+}
+setup(`
+ parts=[];mixSettings={...defaultMixSettings(),boosterAvailable:false};
+ volume=5/ingredients[0].density;target=6;
+ const exactlyMeasurable=completeScaleSearch(captureBench(),1,true,true);
+`);
+assert.equal(setup('exactlyMeasurable.length'),1);
+assert.equal(setup('exactlyMeasurable[0].label'),'Keep volume and nicotine');
+near(setup('exactlyMeasurable[0].baseGrams'),5);
+assert.equal(setup('exactlyMeasurable[0].boosterGrams'),0);
+console.log('Nearby scale plans preserve attainable targets, respect ingredient caps, and handle no-booster recipes.');
+
+setup(`
+ parts=ingredients.slice(2).map(i=>({id:i.id,pct:Math.min(i.max,.9)*.81,role:'flavour'}));
+ volume=20;target=6;mixSettings=defaultMixSettings();
+ const fullBatch=captureBench();
+ const fullSearch=scaleRoundSearch(fullBatch,1,true,true);
+`);
+assert.equal(setup('fullBatch.amounts.length'),16);
+assert.equal(setup('fullSearch.next().done'),false,'large batches yield control before completion');
+assert(setup('completeScaleSearch(fullBatch,1,true,true).length')>0);
+ctx.validBatchVolume=value=>Number.isFinite(value)&&value>0;
+assert.equal(setup('recipeBatchVolume({volume:10,mixSettings:{batchVolume:9.96}})'),9.96);
+assert.equal(setup('recipeBatchVolume({volume:10})'),10);
+assert.equal(setup('recipeBatchVolume({volume:10,mixSettings:{batchVolume:-1}})'),10);
+console.log('16-flavour search yields control and saved batch volumes use the current recipe settings.');
