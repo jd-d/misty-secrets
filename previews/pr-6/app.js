@@ -197,7 +197,7 @@ function mixMode(){
     :cumulative?'Keep the scale running. Add until it reads:':'Tare your scale, then add:';
   const last=index===snapshot.rows.length-1;
   openModal(`<span class="eyebrow">Guided mixing · ${index+1} of ${snapshot.rows.length}</span>
-   <div class="progress-dots">${snapshot.rows.map((_,j)=>`<span class="${j<=index?'on':''}"></span>`).join('')}</div>
+   <div class="progress-dots">${snapshot.rows.map((_,j)=>`<span class="${j<=index?'done':''}"></span>`).join('')}</div>
    <div class="mix-step"><p>${prompt}</p>
    <div class="weight-big">${amount} <span style="font-size:24px">${mixingUnit}</span></div>
    <h3>${ingredientLink(r.id,r.name)}</h3>

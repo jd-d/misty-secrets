@@ -559,7 +559,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;f
 .ingredient-amounts{display:flex;align-items:center;gap:10px}
 .ingredient-amounts .number{width:68px}
 .scale-precision{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:var(--receipt-muted);font-size:12px}
-.scale-precision .select{padding:5px 8px;min-width:0}
+.scale-precision .select{min-inline-size:7rem;padding:5px 32px 5px 10px;background-position:right 10px center}
 .scale-review{margin:0 0 10px}
 .grams .scale-note{display:block;white-space:normal;max-width:15ch;margin-inline-start:auto}
 @media(max-width:720px){
