@@ -42,3 +42,49 @@ assert.equal(setup('calculate().valid'),false);
 setup('target=1.5');
 assert.equal(setup('calculate().actual'),1.5);
 console.log('Zero and sub-6 targets, manual booster, live nicotine and no-booster calculations passed.');
+
+// All three bottles must evaluate the same ml changes against one original.
+ctx.matchMedia=()=>({addEventListener(){}});
+vm.runInContext(fs.readFileSync('dist/mixing-bench.js','utf8'),ctx);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} vs ${b}`);
+setup(`
+ parts=[{id:16,pct:30,role:'berry'},{id:17,pct:5,role:'candy'},{id:3,pct:0,role:'cooling'}];
+ volume=10;target=6;mixSettings=defaultMixSettings();
+ const original=captureBench();
+ const trial=original.amounts.map(p=>({...p,ml:p.ml+(p.id===3?.1:p.id===17?2:0)}));
+ const comparison=compareBench(original,trial);
+`);
+const [flexible,fixed,locked]=setup('comparison');
+near(flexible.size,12.1);
+near(fixed.size,10);
+near(locked.size,10);
+const ml=(b,id)=>b.result.rows.find(r=>r.id===id)?.ml??0;
+const baseline=setup('original');
+for(const bottle of [flexible,fixed,locked]){
+ near(ml(bottle,16),3);
+ near(ml(bottle,17),2.5);
+ near(ml(bottle,3),.1);
+ near(bottle.result.rows.reduce((sum,r)=>sum+r.ml,0),bottle.size);
+ assert(bottle.result.rows.every(r=>r.ml>=0));
+}
+near(flexible.result.base,baseline.base);
+near(flexible.result.booster,baseline.booster);
+near(fixed.result.base,baseline.base-2.1);
+near(fixed.result.booster,baseline.booster);
+near(locked.result.actual,baseline.nicotine);
+assert.notEqual(flexible.result.actual,locked.result.actual);
+assert.notEqual(fixed.result.actual,locked.result.actual);
+
+setup(`
+ const fullComparison=compareBench(original,trial.map(p=>p.id===17?{...p,ml:20}:p));
+ target=3;mixSettings={...defaultMixSettings(),baseNic:0,boosterAvailable:false};
+ parts=[{id:16,pct:50,role:'berry'},{id:17,pct:0,role:'candy'}];
+ const noBooster=captureBench();
+ const impossible=compareBench(noBooster,noBooster.amounts.map(p=>p.id===16?{...p,ml:7}:p));
+`);
+assert(setup('fullComparison[0].result.valid'));
+assert(!setup('fullComparison[1].result||fullComparison[2].result'));
+assert(setup('impossible[1].result.valid'));
+assert(!setup('impossible[2].result'));
+near(setup('impossible[1].result.actual'),4.2);
+console.log('Bench volume, nicotine and ingredient locks, no-booster limits, and infeasible fixed bottles verified.');
