@@ -567,3 +567,12 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;f
  .ingredient-amounts{grid-column:1/-1;grid-row:2;justify-content:flex-end;margin-top:8px}
  .ingredient-row .ingredient-amounts .percent{margin-top:0}
 }
+
+.round-plans{display:grid;gap:12px;margin:12px 0}
+.round-plan{border:1px solid var(--line);border-radius:12px;padding:12px}
+.round-plan ul{list-style:none;padding:0;margin:10px 0}
+.round-plan li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.82rem}
+.round-plan li strong{font:500 .78rem var(--mono);white-space:nowrap}
+.overwrite-choices{border:1px solid var(--line);padding:10px}
+.overwrite-choices label{display:flex;gap:8px;align-items:baseline}
+.overwrite-choices small{display:block;color:var(--muted)}
