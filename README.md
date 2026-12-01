@@ -20,10 +20,10 @@ One-time setup: after the first deployment to `main` creates the `gh-pages` bran
 Run the checks with Node.js:
 
 ```sh
-node check-calculator.cjs
-node check-balance.cjs
-node check-strengths.cjs
+npm test
 ```
+
+(Or directly: `node check-calculator.mjs`, `node check-balance.mjs`, `node check-strengths.mjs`.)
 
 For a local preview, run `python3 -m http.server 8000 --directory dist` and open http://localhost:8000/.
 
