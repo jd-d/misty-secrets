@@ -206,18 +206,46 @@ function bindCards() {
   });
 }
 
-function setView(v) {
-  state.view = v;
-  state.query = '';
-  state.filter = 'all';
+const VIEWS = new Set(['lab', 'collection', 'journal', 'stock']);
+
+function syncNavState(v) {
   $$('[data-view]').forEach((b) => {
     const active = b.dataset.view === v;
     b.classList.toggle('active', active);
     if (active) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+}
+
+function setView(v, { pushHash = true } = {}) {
+  if (!VIEWS.has(v)) v = 'lab';
+  state.view = v;
+  state.query = '';
+  state.filter = 'all';
+  syncNavState(v);
+  if (pushHash && location.hash !== '#' + v) {
+    try {
+      history.pushState(null, '', '#' + v);
+    } catch {}
+  }
   render();
   document.dispatchEvent(new CustomEvent('misty:view', { detail: v }));
+}
+
+function applyHashRoute() {
+  const raw = location.hash.slice(1);
+  if (!raw) {
+    if (state.view !== 'lab') setView('lab', { pushHash: false });
+    return;
+  }
+  if (VIEWS.has(raw)) {
+    if (state.view !== raw) setView(raw, { pushHash: false });
+    return;
+  }
+  if ((raw === 'bench' || raw === 'weighing') && state.view !== 'lab') {
+    setView('lab', { pushHash: false });
+    $('#' + raw)?.scrollIntoView({ behavior: 'smooth' });
+  }
 }
 
 function render() {
@@ -1402,6 +1430,12 @@ $('#importFile').onchange = async (e) => {
   }
 };
 
+window.addEventListener('hashchange', applyHashRoute);
+window.addEventListener('popstate', applyHashRoute);
+
+const initialHash = location.hash.slice(1);
+if (VIEWS.has(initialHash)) state.view = initialHash;
+syncNavState(state.view);
 render();
 
 window.Misty = {
