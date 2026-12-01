@@ -19,7 +19,7 @@ function* scaleRoundSearch(original,precision,keepVolume,keepNicotine){
  const formulations=amounts.map(part=>{
   const ingredient=StrengthEngine.effective(part,ingredients);
   const old=part.ml*ingredient.density;
-  return {part,ingredient,old,ticks:scaleTicks(old,factor)};
+  return {part,ingredient,old,ceiling:Math.max(ingredients[part.id].max,part.pct),ticks:scaleTicks(old,factor)};
  });
  const baseIngredient=ingredients[0],boosterIngredient=ingredients[1];
  const baseNic=settings.baseNic,boosterNic=boosterIngredient.nic;
@@ -30,7 +30,7 @@ function* scaleRoundSearch(original,precision,keepVolume,keepNicotine){
  const best={both:null,volume:null,nicotine:null,nearest:null};
  const trial=Array(formulations.length);
  const chosenMl=Array(formulations.length);
- const restricted=formulations.flatMap(({part},i)=>ingredients[part.id].max<100?[i]:[]);
+ const restricted=formulations.flatMap(({ceiling},i)=>ceiling<100?[i]:[]);
 
  function consider(used,nicotine,flavourChange,baseTicks,boosterTicks){
   if(baseTicks<0||boosterTicks<0||(!settings.boosterAvailable&&boosterTicks))return;
@@ -39,7 +39,7 @@ function* scaleRoundSearch(original,precision,keepVolume,keepNicotine){
   const size=used+base+booster;
   if(size<=roundEpsilon||Math.abs(size-original.volume)>driftLimit+roundEpsilon)return;
   for(const i of restricted){
-   if(chosenMl[i]*100>ingredients[formulations[i].part.id].max*size+roundEpsilon)return;
+   if(chosenMl[i]*100>formulations[i].ceiling*size+roundEpsilon)return;
   }
   const actual=(nicotine+base*baseNic+booster*boosterNic)/size;
   const sizeDelta=Math.abs(size-original.volume);
@@ -150,7 +150,7 @@ function applyScaleRound(plan,original,precision,keepVolume,keepNicotine){
  const factor=10**precision;
  const next=original.amounts.map(({ml,...p},i)=>{
   const density=StrengthEngine.effective(p,ingredients).density;
-  const pct=Math.min(ingredients[p.id].max,plan.ticks[i]/factor/density/plan.size*100);
+  const pct=Math.min(100,plan.ticks[i]/factor/density/plan.size*100);
   return {...p,pct,desiredPct:pct};
  });
  const settings={
