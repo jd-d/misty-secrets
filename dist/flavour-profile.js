@@ -100,6 +100,11 @@ let profilePins=new Set();
 let profileDraft=null;
 let profileExpanded=false;
 
+function resetFlavourProfile(){
+ profilePins.clear();
+ profileDraft=null;
+}
+
 function profileConstraints(){
  return {flexible:flexibleVolume,nicotine:mixSettings.nicotineLocked};
 }
@@ -147,6 +152,13 @@ function profileDifference(key,before,after){
  return Math.abs(delta)<=1?label+' held close':label+(delta>0?' up ':' down ')+Math.abs(delta);
 }
 
+function profileTargetSummary(key,baseline,target,after,pinned){
+ if(pinned)return profileDifference(key,baseline,after);
+ const label=flavourAxes[key],start=Math.round(baseline),end=Math.round(after),goal=Math.round(target);
+ if(Math.abs(end-goal)<=1)return `${label} ${start} → ${end}`;
+ return `${label} ${start} → ${end} (target ${goal})`;
+}
+
 function flavourProfileGoals(baseline,targets,pins){
  const goals={};
  if(targets.intensity!==undefined&&baseline.intensity>0){
@@ -179,7 +191,9 @@ function showProfilePlan(original,draft){
  if(!planning){container.innerHTML='';return;}
  if(!plan.bottle){container.textContent='No proposal fits the current locks.';return;}
  const {bottle,score}=plan;
- const changes=[...new Set([...Object.keys(draft.targets),...pins])].map(key=>profileDifference(key,goals[key].value,score[key]));
+ const pinSet=new Set(pins);
+ const changes=[...new Set([...Object.keys(draft.targets),...pins])].map(key=>
+  profileTargetSummary(key,draft.baseline[key],goals[key].value,score[key],pinSet.has(key)));
  container.innerHTML=`<p class="micro">${benchNumber(bottle.size)} ml · ${formatNicotine(bottle.result.actual)} mg/ml · ${esc(changes.join(' · '))}</p>
   ${benchDiff(bottle.result.rows,original.rows)}
   <div class="actions"><button id="resetProfile" class="secondary">Reset targets</button>
