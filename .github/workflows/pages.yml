@@ -37,6 +37,10 @@ jobs:
         run: npm test
       - name: Check JavaScript syntax
         run: for file in dist/*.js; do node --check "$file"; done
+      - name: Run browser smoke tests
+        run: |
+          npm install --no-save playwright-core
+          npm run test:browser
       - name: Upload site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -108,6 +112,7 @@ jobs:
             -e "s/name=\"build\" content=\"dev\"/name=\"build\" content=\"${short}\"/" \
             -e "s/>build dev</>build ${short}</" site/index.html
           grep -Fq "?v=${short}" site/index.html
+          grep -Fq "name=\"build\" content=\"${short}\"" site/index.html
           grep -Fq ">build ${short}<" site/index.html
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config --global user.name "github-actions[bot]"

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node check-calculator.mjs && node check-balance.mjs && node check-strengths.mjs"
+    "test": "node check-calculator.mjs && node check-balance.mjs && node check-strengths.mjs",
+    "test:browser": "node check-browser.mjs"
   }
 }

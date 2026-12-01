@@ -25,6 +25,13 @@ npm test
 
 (Or directly: `node check-calculator.mjs`, `node check-balance.mjs`, `node check-strengths.mjs`.)
 
+To run the Playwright browser smoke tests locally (requires `playwright-core` and Chrome/Edge):
+
+```sh
+npm install --no-save playwright-core
+npm run test:browser
+```
+
 For a local preview, run `python3 -m http.server 8000 --directory dist` and open http://localhost:8000/.
 
 ## Browser data
