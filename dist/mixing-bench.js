@@ -35,9 +35,8 @@ function compareBench(original,amounts){
    const pct=ml/size*100;
    return {...p,pct,desiredPct:pct};
   });
-  const over=next.find(p=>p.pct>ingredients[p.id].max+benchEpsilon);
-  if(over)return unavailable(StrengthEngine.effective(over,ingredients).name+' exceeds its ingredient limit.');
-  for(const p of next)p.pct=p.desiredPct=Math.min(p.pct,ingredients[p.id].max);
+  if(used>size+benchEpsilon)return unavailable('The flavours exceed this batch size.');
+  for(const p of next)p.pct=p.desiredPct=Math.min(p.pct,100);
   const settings={
    ...original.settings,exactAmounts:true,nicotineLocked:locked,
    boosterPct:original.booster/size*100
@@ -46,7 +45,6 @@ function compareBench(original,amounts){
   if(locked)settings.boosterPct=0;
   const result=calculate(next,original.nicotine,size,settings);
   if(!result.valid){
-   if(used>size+benchEpsilon)return unavailable('The flavours exceed this batch size.');
    if(locked)return unavailable('The available base and booster cannot hold this nicotine strength.');
    return unavailable('There is too little plain base to make room for this edit.');
   }
@@ -115,11 +113,31 @@ function benchRowValues(p){
  const amount=benchUsesMl()&&benchSession?.amounts.find(a=>a.id===p.id);
  const ml=amount?amount.ml:p.pct*volume/100;
  const reference=benchSession?.original.volume??volume;
- const max=ingredients[p.id].max;
- // Give each slider enough travel to explore above the reference batch.
- const range=Math.max(ml,reference*max/100*2);
- const step=max<=2?.001:.01;
- return {amount,ml,range,step};
+ const ingredient=ingredients[p.id];
+ const marker=tasteReference(ingredient);
+ const sliderMax=marker===null?100:Math.min(100,Math.max(marker*3,1));
+ const range=Math.max(ml,reference*sliderMax/100);
+ const step=marker!==null&&marker<=2?.001:.01;
+ return {amount,ml,range,step,sliderMax,marker};
+}
+
+function tasteReference(ingredient){
+ return ingredient.soft??(ingredient.max<100?ingredient.max:null);
+}
+
+function syncTasteReference(row,ingredient,marker,share,position,sliderMax){
+ const dot=row.querySelector('[data-taste-marker]');
+ const note=row.querySelector('[data-part-reference]');
+ dot.hidden=marker===null||position===null||position>sliderMax;
+ note.hidden=marker===null;
+ if(marker===null)return;
+ if(!dot.hidden)dot.style.left=position/sliderMax*100+'%';
+ const above=share-marker;
+ note.classList.toggle('taste-note',above>.0005);
+ const distance=benchNumber(above);
+ const excess=above>.0005?' · '+distance+' percentage point'+(distance==='1'?'':'s')+' above':'';
+ const flavour=ingredient.soft&&above>.0005?' · This accent can quickly take over.':'';
+ note.textContent='App taste reference '+benchNumber(marker)+'%'+excess+flavour;
 }
 
 function flexibleBenchTotal(session=benchSession){
@@ -149,13 +167,11 @@ function syncBenchAmounts(){
   const absolute=group.querySelector('[data-absolute]');
   const row=group.closest('.ingredient-row');
   const p=parts[+percent.dataset.pct];
-  const {amount,ml,step,range}=benchRowValues(p);
+  const {amount,ml,step,range,sliderMax,marker}=benchRowValues(p);
   const ingredient=StrengthEngine.effective(amount||p,ingredients);
   const share=useMl&&displayedVolume>benchEpsilon?ml/displayedVolume*100:p.pct;
-  const note=row.querySelector('[data-part-taste]');
-  if(note)note.hidden=share<=ingredients[p.id].soft;
   row.querySelector('[data-lock]').checked=!!(amount||p).locked;
-  percent.max=ingredients[p.id].max;
+  percent.max=100;
   percent.value=benchNumber(share);
   percent.dataset.unit='%';
   absolute.dataset.unit=mixingUnit;
@@ -166,9 +182,12 @@ function syncBenchAmounts(){
   const slider=row.querySelector('[data-range]');
   slider.dataset.unit=useMl?'ml':'%';
   slider.setAttribute('aria-label',ingredient.name+(useMl?' amount in millilitres':' amount in percent'));
-  slider.max=useMl?range:ingredients[p.id].max;
-  slider.step=useMl?step:ingredients[p.id].max<=2?.01:.1;
+  const max=useMl?range:Math.max(p.pct,sliderMax);
+  slider.max=max;
+  slider.step=useMl?step:marker!==null&&marker<=2?.01:.1;
   slider.value=useMl?ml:p.pct;
+  const markerPosition=useMl&&marker!==null?flexibleIngredientMl(marker,displayedVolume-ml,ml):marker;
+  syncTasteReference(row,ingredient,marker,share,markerPosition,max);
  });
 }
 
@@ -177,7 +196,7 @@ function installBenchResult(option){
  volume=option.size;
  mixSettings={...option.settings};
  target=option.settings.nicotineLocked?option.target:option.result.actual;
- flexibleVolume=option.mode==='flexible';
+ flexibleVolume=option.flexible??(option.mode==='flexible');
  strengthUndo=null;
  balanceUndo=null;
  edited=true;
@@ -302,17 +321,18 @@ function renderBenchCards(){
   return;
  }
  const {original,amounts}=session;
- const options=compareBench(original,amounts);
+ const options=[...compareBench(original,amounts),keepCharacterBottle(original,amounts)];
  const scale=Math.max(original.volume,...options.filter(o=>o.result).map(o=>o.size));
  $('#benchReference').textContent=`Original · ${benchNumber(original.volume)} ml · ${formatNicotine(original.nicotine)} mg/ml${session.name?' · '+session.name+' suggestion':''}`;
  help.textContent=benchEditing
   ? 'Percentages beside the sliders describe the flexible bottle. Apply a bottle to update the recipe.'
   : flexibleVolume?'Edit the percentage or amount. Other ingredients keep their amounts.'
    :'Choose Edit & compare to try the same ingredient changes in all three bottles.';
- root.innerHTML=options.map(({mode,name,size,result,reason})=>`<article class="bench-card">
+ root.innerHTML=options.map(({mode,name,size,result,reason,profileNote})=>`<article class="bench-card">
   <h3>${name}</h3>
   <p class="bench-metrics">${result?`${benchNumber(size)} ml <span>· ${formatNicotine(result.actual)} mg/ml</span>`:'Unavailable'}</p>
   ${result?bottleMarkup(result,scale)+benchDiff(result.rows,original.rows):`<p class="micro bench-unavailable">${esc(reason)}</p>`}
+  ${profileNote?`<p class="micro character-drift">${esc(profileNote)}</p>`:''}
   <button class="secondary" type="button" data-bench-apply="${mode}" ${!result||!session.changed?'disabled':''}>Apply this mix</button>
  </article>`).join('');
  $$('[data-bench-apply]').forEach((button,index)=>button.onclick=()=>applyBenchOption(options[index]));
