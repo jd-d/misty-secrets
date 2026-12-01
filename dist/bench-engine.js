@@ -30,6 +30,7 @@ export function compareBench(original, amounts, ingList = ingredients) {
     const size = flexible ? used + original.base + original.booster : original.volume;
     const unavailable = (reason) => ({ mode, name, size, reason });
     if (!Number.isFinite(size) || size <= benchEpsilon) return unavailable('The blend needs a positive volume.');
+    if (used > size + benchEpsilon) return unavailable('The flavours exceed this batch size.');
 
     const next = amounts.map(({ ml, ...p }) => {
       const pct = Math.min(100, (ml / size) * 100);

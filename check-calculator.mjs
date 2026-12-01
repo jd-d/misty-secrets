@@ -119,6 +119,17 @@ const fullComparison = compareBench(
 assert(fullComparison[0].result.valid);
 assert(!fullComparison[1].result && !fullComparison[2].result);
 
+// Single-ingredient overflow must not silently clamp to 100% of a fixed bottle.
+const singleOverflowOriginal = captureBenchState(
+  [{ id: 16, pct: 50, role: 'berry' }],
+  6,
+  10,
+  defaultMixSettings()
+);
+const singleOverflow = compareBench(singleOverflowOriginal, [{ id: 16, pct: 50, role: 'berry', ml: 20 }]);
+assert(singleOverflow[0].result.valid);
+assert(!singleOverflow[1].result && !singleOverflow[2].result, 'single-ingredient excess ml must not clamp into fixed bottles');
+
 const noBooster = captureBenchState(
   [
     { id: 16, pct: 50, role: 'berry' },
