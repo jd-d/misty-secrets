@@ -1,0 +1,8 @@
+{
+  "name": "misty-secrets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node check-calculator.mjs && node check-balance.mjs && node check-strengths.mjs"
+  }
+}

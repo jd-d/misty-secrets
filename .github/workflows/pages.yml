@@ -34,10 +34,7 @@ jobs:
         with:
           node-version: '22'
       - name: Verify recipe calculations
-        run: |
-          node check-calculator.cjs
-          node check-balance.cjs
-          node check-strengths.cjs
+        run: npm test
       - name: Check JavaScript syntax
         run: for file in dist/*.js; do node --check "$file"; done
       - name: Upload site
