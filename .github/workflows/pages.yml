@@ -106,12 +106,14 @@ jobs:
         run: |
           set -euo pipefail
           echo "$HEAD_SHA" > site/preview-version.txt
-          # Use the same build ID for the asset URLs and the deployed footer.
+          # Use the same build ID for the asset URLs, ESM module imports, and the deployed footer.
           short="${HEAD_SHA::7}"
           sed -i -e "s/?v=dev\"/?v=${short}\"/g" \
             -e "s/name=\"build\" content=\"dev\"/name=\"build\" content=\"${short}\"/" \
             -e "s/>build dev</>build ${short}</" site/index.html
+          sed -i -E "s|(from '\./[^']+\.js)'|\1?v=${short}'|g" site/*.js
           grep -Fq "?v=${short}" site/index.html
+          grep -Fq "?v=${short}" site/app.js
           grep -Fq "name=\"build\" content=\"${short}\"" site/index.html
           grep -Fq ">build ${short}<" site/index.html
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"

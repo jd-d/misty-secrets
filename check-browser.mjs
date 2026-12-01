@@ -165,8 +165,18 @@ try {
 
   await page.locator('.primary-nav [data-view="journal"]').click();
   assert.equal(new URL(page.url()).hash, '#journal');
+
+  // Skip link focuses #main without replacing the active route hash or breaking Back navigation
+  await page.locator('.skip-link').dispatchEvent('click');
+  assert.equal(new URL(page.url()).hash, '#journal', 'skip link should preserve route hash');
+  assert.equal(
+    await page.evaluate(() => document.activeElement === document.querySelector('#main')),
+    true,
+    'skip link should focus #main'
+  );
+
   await page.goBack();
-  assert.equal(new URL(page.url()).hash, '#stock', 'browser Back should return to #stock');
+  assert.equal(new URL(page.url()).hash, '#stock', 'browser Back should return to #stock in one step');
 
   // 9. Mobile viewport overflow & stacked controls check
   await page.setViewportSize({ width: 390, height: 844 });

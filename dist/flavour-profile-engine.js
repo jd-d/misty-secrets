@@ -38,7 +38,7 @@ export function flavourBottle(original, amounts, locks, ingList = ingredients) {
     boosterPct: locks.nicotine ? 0 : (original.booster / size) * 100
   };
   const next = amounts.map(({ ml, ...p }) => {
-    const pct = Math.min(100, (ml / size) * 100);
+    const pct = ml <= size + benchEpsilon ? Math.min(100, (ml / size) * 100) : (ml / size) * 100;
     return { ...p, pct, desiredPct: pct };
   });
   const target = original.nicotine;

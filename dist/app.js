@@ -208,6 +208,10 @@ function bindCards() {
 
 const VIEWS = new Set(['lab', 'collection', 'journal', 'stock']);
 
+function scrollBehavior() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 function syncNavState(v) {
   $$('[data-view]').forEach((b) => {
     const active = b.dataset.view === v;
@@ -244,7 +248,7 @@ function applyHashRoute() {
   }
   if ((raw === 'bench' || raw === 'weighing') && state.view !== 'lab') {
     setView('lab', { pushHash: false });
-    $('#' + raw)?.scrollIntoView({ behavior: 'smooth' });
+    $('#' + raw)?.scrollIntoView({ behavior: scrollBehavior() });
   }
 }
 
@@ -1280,7 +1284,7 @@ function renderStockGrid() {
         addBenchIngredient(i);
       }
       setView('lab');
-      $('#bench')?.scrollIntoView({ behavior: 'smooth' });
+      $('#bench')?.scrollIntoView({ behavior: scrollBehavior() });
     };
   });
 }
@@ -1315,7 +1319,11 @@ hooks.renderFlavourProfile = renderFlavourProfile;
 hooks.renderStrengthSummary = renderStrengthSummary;
 hooks.setView = setView;
 
-// Shell navigation, theme switching, and backup/restore
+// Shell navigation, skip link, theme switching, and backup/restore
+$('.skip-link')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  $('#main')?.focus();
+});
 $$('nav button').forEach((b) => {
   b.onclick = () => setView(b.dataset.view);
 });
