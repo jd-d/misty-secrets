@@ -209,9 +209,12 @@ async function roundToScale(){
    <p>${benchNumber(plan.size)} ml · ${formatNicotine(plan.actual)} mg/ml</p>
    ${released.length?`<p class="micro">Unlocks ${released.join(' and ').toLowerCase()} when applied.</p>`:''}
    <ul>${changes.map(row=>{
-    const grams=row.grams(plan),changed=Math.abs(row.before-grams)>roundEpsilon;
+    const grams=row.grams(plan),changed=Math.abs(row.before-grams)>1e-6;
     const note=!grams?' · rounds to zero':row.locked&&changed?' · locked amount changes to fit the scale':'';
-    return `<li><span>${esc(row.name)}${note}</span><strong>${estimatedGrams(row.before)} → ${grams.toFixed(precision)} g</strong></li>`;
+    const afterText=grams.toFixed(precision);
+    const beforeText=precision>=3&&changed&&estimatedGrams(row.before)===afterText?row.before.toFixed(4):estimatedGrams(row.before);
+    const readout=changed?`${beforeText} → ${afterText} g`:`${afterText} g`;
+    return `<li><span>${esc(row.name)}${note}</span><strong>${readout}</strong></li>`;
    }).join('')}</ul>
    <button class="primary" data-round-apply="${index}">Apply these weights</button></section>`;
  }).join('');

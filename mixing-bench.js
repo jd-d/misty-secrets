@@ -327,7 +327,7 @@ function renderBenchCards(){
  help.textContent=benchEditing
   ? 'Percentages beside the sliders describe the flexible bottle. Apply a bottle to update the recipe.'
   : flexibleVolume?'Edit the percentage or amount. Other ingredients keep their amounts.'
-   :'Choose Edit & compare to try the same ingredient changes in all three bottles.';
+   :'Choose Edit & compare to try the same ingredient changes across all four bottles.';
  root.innerHTML=options.map(({mode,name,size,result,reason,profileNote})=>`<article class="bench-card">
   <h3>${name}</h3>
   <p class="bench-metrics">${result?`${benchNumber(size)} ml <span>· ${formatNicotine(result.actual)} mg/ml</span>`:'Unavailable'}</p>
