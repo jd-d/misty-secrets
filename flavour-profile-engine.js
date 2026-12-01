@@ -1,6 +1,6 @@
-import { flavourAxes, flavourTraits, ingredients } from './data.js';
-import { calculate } from './calculator.js';
-import { benchEpsilon } from './bench-engine.js';
+import { flavourAxes, flavourTraits, ingredients } from './data.js?v=872e9a5';
+import { calculate } from './calculator.js?v=872e9a5';
+import { benchEpsilon } from './bench-engine.js?v=872e9a5';
 
 export function availableFlavourAxes(amounts) {
   const traits = amounts.flatMap((p) => Object.keys(flavourTraits(p.id)));
@@ -38,7 +38,7 @@ export function flavourBottle(original, amounts, locks, ingList = ingredients) {
     boosterPct: locks.nicotine ? 0 : (original.booster / size) * 100
   };
   const next = amounts.map(({ ml, ...p }) => {
-    const pct = Math.min(100, (ml / size) * 100);
+    const pct = ml <= size + benchEpsilon ? Math.min(100, (ml / size) * 100) : (ml / size) * 100;
     return { ...p, pct, desiredPct: pct };
   });
   const target = original.nicotine;

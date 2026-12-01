@@ -1,7 +1,7 @@
-import { flavourAxes } from './data.js';
-import { benchNumber, formatNicotine } from './calculator.js';
-import { tasteCeiling } from './balance-engine.js';
-import { benchEpsilon, captureBenchState } from './bench-engine.js';
+import { flavourAxes } from './data.js?v=872e9a5';
+import { benchNumber, formatNicotine } from './calculator.js?v=872e9a5';
+import { tasteCeiling } from './balance-engine.js?v=872e9a5';
+import { benchEpsilon, captureBenchState } from './bench-engine.js?v=872e9a5';
 import {
   availableFlavourAxes,
   estimateFlavour,
@@ -9,9 +9,9 @@ import {
   keepCharacterOption,
   profileTargetSummary,
   tuneFlavour
-} from './flavour-profile-engine.js';
-import { $, $$, benchSignature, currentCalculation, esc, hooks, state } from './state.js';
-import { applyBenchOption, benchDiff } from './mixing-bench.js';
+} from './flavour-profile-engine.js?v=872e9a5';
+import { $, $$, benchSignature, currentCalculation, esc, hooks, state } from './state.js?v=872e9a5';
+import { applyBenchOption, benchDiff } from './mixing-bench.js?v=872e9a5';
 
 export function profileConstraints() {
   return { flexible: state.flexibleVolume, nicotine: state.mixSettings.nicotineLocked };

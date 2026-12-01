@@ -1,8 +1,8 @@
-import { ingredients } from './data.js';
-import { StrengthEngine } from './strength-engine.js';
-import { eligibleStrength, formatNicotine } from './calculator.js';
-import { tasteCeiling } from './balance-engine.js';
-import { $, $$, currentCalculation, esc, hooks, openModal, persist, state, toast, uid } from './state.js';
+import { ingredients } from './data.js?v=872e9a5';
+import { StrengthEngine } from './strength-engine.js?v=872e9a5';
+import { eligibleStrength, formatNicotine } from './calculator.js?v=872e9a5';
+import { tasteCeiling } from './balance-engine.js?v=872e9a5';
+import { $, $$, currentCalculation, esc, hooks, openModal, persist, state, toast, uid } from './state.js?v=872e9a5';
 
 export function ownVariants(id) {
   const i = ingredients[id];

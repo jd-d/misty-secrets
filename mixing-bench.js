@@ -1,9 +1,9 @@
-import { batchSizes, ingredients, palette } from './data.js';
-import { StrengthEngine } from './strength-engine.js';
-import { balanceInputs, benchNumber, fitParts, formatNicotine, tasteReference } from './calculator.js';
-import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flexibleIngredientMl } from './bench-engine.js';
-import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js';
-import { keepCharacterBottle } from './flavour-profile.js';
+import { batchSizes, ingredients, palette } from './data.js?v=872e9a5';
+import { StrengthEngine } from './strength-engine.js?v=872e9a5';
+import { balanceInputs, benchNumber, fitParts, formatNicotine, tasteReference } from './calculator.js?v=872e9a5';
+import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flexibleIngredientMl } from './bench-engine.js?v=872e9a5';
+import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js?v=872e9a5';
+import { keepCharacterBottle } from './flavour-profile.js?v=872e9a5';
 
 const benchWide = typeof matchMedia === 'function' ? matchMedia('(min-width: 721px)') : { matches: true, addEventListener() {} };
 benchWide.addEventListener('change', () => {

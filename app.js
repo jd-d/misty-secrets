@@ -5,8 +5,8 @@ import {
   palette,
   SEED,
   weightPrecisions
-} from './data.js';
-import { StrengthEngine } from './strength-engine.js';
+} from './data.js?v=872e9a5';
+import { StrengthEngine } from './strength-engine.js?v=872e9a5';
 import {
   balanceInputs,
   belowScaleText,
@@ -24,8 +24,8 @@ import {
   validateBackup,
   variationName,
   weightTargetInfo
-} from './calculator.js';
-import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js';
+} from './calculator.js?v=872e9a5';
+import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js?v=872e9a5';
 import {
   $,
   $$,
@@ -47,15 +47,15 @@ import {
   state,
   toast,
   uid
-} from './state.js';
+} from './state.js?v=872e9a5';
 import {
   bindStrengthOptions,
   renderStrengthSummary,
   strengthListingMarkup,
   strengthOptions,
   strengthProposal
-} from './strength-ui.js';
-import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js';
+} from './strength-ui.js?v=872e9a5';
+import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js?v=872e9a5';
 import {
   addBenchIngredient,
   benchUsesMl,
@@ -67,9 +67,9 @@ import {
   renderMixBench,
   setBenchIngredientLock,
   syncBenchAmounts
-} from './mixing-bench.js';
-import { roundToScale } from './scale-rounding.js';
-import { renderFlavourProfile } from './flavour-profile.js';
+} from './mixing-bench.js?v=872e9a5';
+import { roundToScale } from './scale-rounding.js?v=872e9a5';
+import { renderFlavourProfile } from './flavour-profile.js?v=872e9a5';
 
 function fit() {
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
@@ -208,6 +208,10 @@ function bindCards() {
 
 const VIEWS = new Set(['lab', 'collection', 'journal', 'stock']);
 
+function scrollBehavior() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 function syncNavState(v) {
   $$('[data-view]').forEach((b) => {
     const active = b.dataset.view === v;
@@ -244,7 +248,7 @@ function applyHashRoute() {
   }
   if ((raw === 'bench' || raw === 'weighing') && state.view !== 'lab') {
     setView('lab', { pushHash: false });
-    $('#' + raw)?.scrollIntoView({ behavior: 'smooth' });
+    $('#' + raw)?.scrollIntoView({ behavior: scrollBehavior() });
   }
 }
 
@@ -1280,7 +1284,7 @@ function renderStockGrid() {
         addBenchIngredient(i);
       }
       setView('lab');
-      $('#bench')?.scrollIntoView({ behavior: 'smooth' });
+      $('#bench')?.scrollIntoView({ behavior: scrollBehavior() });
     };
   });
 }
@@ -1315,7 +1319,11 @@ hooks.renderFlavourProfile = renderFlavourProfile;
 hooks.renderStrengthSummary = renderStrengthSummary;
 hooks.setView = setView;
 
-// Shell navigation, theme switching, and backup/restore
+// Shell navigation, skip link, theme switching, and backup/restore
+$('.skip-link')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  $('#main')?.focus();
+});
 $$('nav button').forEach((b) => {
   b.onclick = () => setView(b.dataset.view);
 });
