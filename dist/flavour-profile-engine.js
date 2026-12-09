@@ -27,6 +27,40 @@ export function estimateFlavour(amounts, volume, ingList = ingredients) {
   return scores;
 }
 
+export function axisContributors(amounts, volume, ingList = ingredients) {
+  const buckets = Object.fromEntries(Object.keys(flavourAxes).map((key) => [key, []]));
+  if (!volume || volume <= 0) return buckets;
+  for (const part of amounts) {
+    if (!(part.ml > 0)) continue;
+    const ingredient = ingList[part.id];
+    if (!ingredient) continue;
+    const reference =
+      ingredient.type === 'Additive' || ingredient.type === 'Aroma concentrate'
+        ? ingredient.default
+        : (ingredient.soft ?? 45);
+    const load = (((part.ml / volume) * 100) / reference) * 0.55;
+    if (load <= 1e-6) continue;
+    buckets.intensity.push({ id: part.id, name: ingredient.name, load });
+    for (const [key, weight] of Object.entries(flavourTraits(part.id))) {
+      if (buckets[key] && weight > 0) {
+        buckets[key].push({ id: part.id, name: ingredient.name, load: load * weight });
+      }
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(buckets).map(([key, items]) => {
+      const total = items.reduce((sum, item) => sum + item.load, 0);
+      if (total <= 1e-9) return [key, []];
+      return [
+        key,
+        items
+          .sort((a, b) => b.load - a.load)
+          .map(({ id, name, load }) => ({ id, name, sharePct: Math.round((load / total) * 100) }))
+      ];
+    })
+  );
+}
+
 export function flavourBottle(original, amounts, locks, ingList = ingredients) {
   const used = amounts.reduce((sum, p) => sum + p.ml, 0);
   const size = locks.flexible ? used + original.base + original.booster : original.volume;

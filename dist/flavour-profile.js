@@ -4,6 +4,7 @@ import { tasteCeiling } from './balance-engine.js';
 import { benchEpsilon, captureBenchState } from './bench-engine.js';
 import {
   availableFlavourAxes,
+  axisContributors,
   estimateFlavour,
   flavourProfileGoals,
   keepCharacterOption,
@@ -113,25 +114,60 @@ export function renderFlavourProfile(result) {
   }
   const draft = state.profileDraft;
   const axes = availableFlavourAxes(original.amounts);
+  const contributors = axisContributors(original.amounts, original.volume);
   panel.open = state.profileExpanded;
   panel.ontoggle = () => {
     state.profileExpanded = panel.open;
   };
 
+  const highlightParts = (ids, active) => {
+    $$('#ingredientRows .ingredient-row').forEach((row) => {
+      row.classList.toggle('profile-highlight', active && ids.includes(+row.dataset.partId));
+    });
+  };
+
   panel.innerHTML = `<summary id="profileSummary">Flavour Profile</summary>
-    <p class="micro">Estimated from the current recipe. Pin traits for Keep the character, or move a slider to preview a new flavour balance.</p>
+    <p class="micro">Estimated from the current recipe. Hover or click an attribute to highlight the bottles driving it, pin traits for Keep the character, or move a slider to preview a new balance.</p>
     <p class="micro">${profileConstraintText(profileConstraints())}</p>
     <div class="profile-axes">${axes
-      .map(
-        (key) => `<div class="profile-axis">
+      .map((key) => {
+        const drivers = contributors[key] || [];
+        return `<div class="profile-axis" data-axis-key="${key}">
         <label for="profile-${key}">${flavourAxes[key]} <output data-profile-target="${key}">${draft.targets[key] ?? Math.round(draft.baseline[key])}</output></label>
         <label class="profile-pin"><input type="checkbox" data-profile-pin="${key}" ${state.profilePins.has(key) ? 'checked' : ''}> Pin <span class="sr-only">${flavourAxes[key]}</span></label>
         <input type="range" id="profile-${key}" data-profile-axis="${key}" min="0" max="100" step="1" value="${draft.targets[key] ?? Math.round(draft.baseline[key])}" ${state.profilePins.has(key) ? 'disabled' : ''}>
         <small data-profile-result="${key}"></small>
-      </div>`
-      )
+        ${
+          drivers.length
+            ? `<div class="profile-contributors">${drivers
+                .slice(0, 3)
+                .map(
+                  (d) =>
+                    `<button type="button" class="contributor-chip" data-highlight-id="${d.id}" title="Highlight ${esc(d.name)} on the bench">${esc(d.name)} <span>${d.sharePct}%</span></button>`
+                )
+                .join('')}</div>`
+            : ''
+        }
+      </div>`;
+      })
       .join('')}</div>
     <div id="profilePlan" aria-live="polite"></div>`;
+
+  $$('[data-axis-key]').forEach((axisEl) => {
+    const ids = (contributors[axisEl.dataset.axisKey] || []).map((d) => d.id);
+    if (!ids.length) return;
+    axisEl.onmouseenter = () => highlightParts(ids, true);
+    axisEl.onmouseleave = () => highlightParts(ids, false);
+  });
+
+  $$('[data-highlight-id]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = +btn.dataset.highlightId;
+      highlightParts([id], true);
+      const row = $(`#ingredientRows .ingredient-row[data-part-id="${id}"]`);
+      row?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+  });
 
   $$('[data-profile-pin]').forEach((input) => {
     input.onchange = () => {
