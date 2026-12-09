@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { ingredients, SEED } from './dist/data.js';
+import fs from 'node:fs';
+import { flavourArt, ingredientIllustration, ingredients, SEED } from './dist/data.js';
+import { canComposeIngredient, renderIngredientCompositeSVG } from './dist/recipe-compositor.js';
 import {
+  autoScaleParts,
   calculate,
   defaultMixSettings,
   fitParts,
@@ -19,6 +22,7 @@ import {
   scaleTicks
 } from './dist/scale-rounding-engine.js';
 import {
+  axisContributors,
   estimateFlavour,
   flavourProfileGoals,
   profileTargetSummary,
@@ -222,7 +226,7 @@ assert.equal(exactlyMeasurable[0].boosterGrams, 0);
 console.log('Nearby scale plans preserve attainable targets, respect ingredient caps, and handle no-booster recipes.');
 
 const fullBatch = captureBenchState(
-  ingredients.slice(2).map((i) => ({ id: i.id, pct: Math.min(i.max, 0.9) * 0.81, role: 'flavour' })),
+  ingredients.slice(2, 18).map((i) => ({ id: i.id, pct: Math.min(i.max, 0.9) * 0.81, role: 'flavour' })),
   6,
   20,
   defaultMixSettings()
@@ -329,3 +333,66 @@ assert.equal(
   false
 );
 console.log('Backup schema validation and recipe naming checks passed.');
+
+SEED.ingredients.forEach((item, idx) => {
+  assert.equal(item.id, idx, `ingredient at index ${idx} has mismatched id ${item.id}`);
+  assert.ok(item.density >= 1.0 && item.density <= 1.3, `ingredient ${item.id} density out of range: ${item.density}`);
+  assert.ok(
+    item.advisedDosagePct === null || (Number.isFinite(item.advisedDosagePct) && item.advisedDosagePct > 0),
+    `ingredient ${item.id} has invalid advisedDosagePct: ${item.advisedDosagePct}`
+  );
+  if (item.type === 'Aroma concentrate' || item.type === 'Additive') {
+    assert.ok(
+      Number.isFinite(item.advisedDosagePct) && item.advisedDosagePct > 0,
+      `concentrate/additive ${item.id} missing advisedDosagePct`
+    );
+    assert.ok(
+      typeof item.advisedDosageNote === 'string' && item.advisedDosageNote.length > 0,
+      `concentrate/additive ${item.id} missing advisedDosageNote`
+    );
+  }
+  const artKey = flavourArt[item.id];
+  assert.ok(artKey, `missing flavourArt key for ingredient ${item.id}`);
+  const artPath = new URL(`./dist/art/${artKey}.webp`, import.meta.url);
+  assert.equal(fs.existsSync(artPath), true, `missing art file for ingredient ${item.id}: ${artPath.pathname}`);
+});
+console.log(`${SEED.ingredients.length} ingredient invariants and art files verified.`);
+
+for (const [id, artKey] of Object.entries(ingredientIllustration)) {
+  const artPath = new URL(`./dist/art/${artKey}.webp`, import.meta.url);
+  assert.equal(fs.existsSync(artPath), true, `missing flavour illustration for ingredient ${id}: ${artPath.pathname}`);
+}
+for (const id of [20, 24, 26, 27]) {
+  assert.equal(canComposeIngredient(id), true, `expected ingredient ${id} to be composable`);
+}
+assert.equal(canComposeIngredient(28), false, 'Crazy Mango should not be composable yet');
+assert.equal(canComposeIngredient(30), false, 'Partial Mangue Framboise should not be composable as single card');
+const composedSample = renderIngredientCompositeSVG(27);
+assert.ok(composedSample.includes('<svg') && composedSample.includes('viewBox="0 0 640 420"'), 'ingredient 27 SVG should use stock viewBox');
+console.log('Ingredient flavour illustrations and single-ingredient compositor checks passed.');
+
+// Carrier PG/VG mix ratio, autoScaleParts, and axisContributors
+near(ref.carrierMix.pgPct + ref.carrierMix.vgPct + ref.carrierMix.vegetolPct, 100);
+assert.ok(ref.carrierMix.pgPct > 55 && ref.carrierMix.vgPct < 45, 'Deep Cassis Astaire should be PG-leaning');
+const shortfillMix = calculate([{ id: 2, pct: 80, role: 'base' }], 3, 10, { ...defaultMixSettings(), baseNic: 0 });
+assert.ok(shortfillMix.valid && shortfillMix.carrierMix.vgPct > 55, '80% 40/60 shortfill should report >55% VG');
+
+const scaled = autoScaleParts(
+  [
+    { id: 16, pct: 30, locked: false },
+    { id: 7, pct: 20, locked: false },
+    { id: 10, pct: 10, locked: true }
+  ],
+  0,
+  40
+);
+near(scaled[0].pct, 40);
+near(scaled[1].pct, 10);
+near(scaled[2].pct, 10);
+assert.equal(scaled[0].locked, true);
+
+const contrib = axisContributors(originalProfile.amounts, 10);
+assert.equal(contrib.cassis[0].id, 16);
+assert.equal(contrib.cassis[0].sharePct, 100);
+assert.ok(contrib.cool.some((c) => c.id === 3) && contrib.cool.some((c) => c.id === 16));
+console.log('Carrier PG/VG mix, auto-scale parts, and flavour contributor attribution verified.');
