@@ -1,0 +1,44 @@
+{
+  "blackcurrant": {
+    "file": "blackcurrant-cluster.webp",
+    "width": 470,
+    "height": 560,
+    "aspect": 0.8393
+  },
+  "raspberry": {
+    "file": "raspberry.webp",
+    "width": 509,
+    "height": 560,
+    "aspect": 0.9089
+  },
+  "strawberry": {
+    "file": "strawberry.webp",
+    "width": 483,
+    "height": 560,
+    "aspect": 0.8625
+  },
+  "blueberry": {
+    "file": "blueberry-pair.webp",
+    "width": 560,
+    "height": 539,
+    "aspect": 1.039
+  },
+  "mint": {
+    "file": "mint-leaves.webp",
+    "width": 560,
+    "height": 512,
+    "aspect": 1.0938
+  },
+  "star-anise": {
+    "file": "star-anise.webp",
+    "width": 531,
+    "height": 560,
+    "aspect": 0.9482
+  },
+  "ice": {
+    "file": "ice-shard.webp",
+    "width": 507,
+    "height": 560,
+    "aspect": 0.9054
+  }
+}
