@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Misty Secrets · Multi-Surface Recipe Compositor Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=dev">
+  <script>
+    try {
+      document.documentElement.dataset.theme =
+        localStorage.getItem('ms-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch {}
+  </script>
+  <style>
+    .demo-wrap{max-width:1280px;margin:0 auto;padding:28px 32px 64px;display:grid;gap:24px}
+    .demo-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+    .demo-bar h1{font-size:24px;margin:2px 0 0}
+    .demo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+    .demo-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+    .demo-slider{display:grid;gap:6px;font-size:13px}
+    .demo-slider strong{display:flex;justify-content:space-between;font-weight:600}
+    .demo-slider span{font:500 12px var(--mono);color:var(--muted)}
+    .demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+    .demo-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;gap:14px}
+    .demo-box .stock-card{box-shadow:none}
+    .demo-box .stock-card:hover{transform:none}
+    .demo-box-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .demo-box-head h3{font-size:16px}
+    .square-stage{aspect-ratio:1/1;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 42%,var(--surface-2) 0%,var(--soft) 100%)}
+    .square-stage.checker{background-color:var(--surface-2);background-image:linear-gradient(45deg,color-mix(in srgb,var(--line) 45%,transparent) 25%,transparent 25%),linear-gradient(-45deg,color-mix(in srgb,var(--line) 45%,transparent) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,color-mix(in srgb,var(--line) 45%,transparent) 75%),linear-gradient(-45deg,transparent 75%,color-mix(in srgb,var(--line) 45%,transparent) 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+    .square-stage svg{width:100%;height:100%;display:block}
+    .icon-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    .icon-chip{display:grid;justify-items:center;gap:6px}
+    .icon-chip small{font:500 11px var(--mono);color:var(--muted)}
+    .icon-frame{border-radius:10px;border:1px solid var(--line);background:radial-gradient(circle at 50% 40%,var(--surface-2),var(--soft));overflow:hidden;display:grid;place-items:center}
+    .icon-frame.s64{width:64px;height:64px}
+    .icon-frame.s44{width:44px;height:44px;border-radius:8px}
+    .icon-frame svg{width:100%;height:100%;display:block}
+    .demo-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    @media (max-width:820px){.demo-grid{grid-template-columns:1fr}}
+    @media (max-width:640px){.demo-wrap{padding:16px 14px 48px}}
+  </style>
+</head>
+<body>
+  <main class="demo-wrap">
+    <div class="demo-bar">
+      <div>
+        <span class="eyebrow">7-Motif Photorealistic Compositor</span>
+        <h1>Multi-Surface Recipe Art Lab</h1>
+      </div>
+      <div class="demo-controls">
+        <select id="presetSelect" class="select" aria-label="Choose recipe preset">
+          <option value="preset-4">Red Berry Ice (preset-4)</option>
+          <option value="preset-9">Deep Cassis Astaire (preset-9)</option>
+          <option value="preset-13">Heisenberg Blackcurrant Ice (preset-13)</option>
+          <option value="ing-20">Vampire Vape Heisenberg (single bottle)</option>
+          <option value="pure-strawberry">Pure Strawberry Only</option>
+          <option value="custom-demo">Custom Lab Mix</option>
+        </select>
+        <button id="themeToggle" class="secondary" type="button">Toggle Light / Dark</button>
+        <a href="index.html" class="mini-button">← Open Mixing Lab</a>
+      </div>
+    </div>
+
+    <section class="demo-sliders" aria-label="Live motif balance sliders">
+      <label class="demo-slider">
+        <strong>Blackcurrant <span id="val-blackcurrant">0%</span></strong>
+        <input id="sl-blackcurrant" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Strawberry <span id="val-strawberry">0%</span></strong>
+        <input id="sl-strawberry" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Raspberry <span id="val-raspberry">0%</span></strong>
+        <input id="sl-raspberry" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Blueberry <span id="val-blueberry">0%</span></strong>
+        <input id="sl-blueberry" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Mint Leaves <span id="val-mint">0%</span></strong>
+        <input id="sl-mint" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Star Anise <span id="val-star-anise">0%</span></strong>
+        <input id="sl-star-anise" type="range" min="0" max="100" step="1" value="0">
+      </label>
+      <label class="demo-slider">
+        <strong>Ice &amp; Dew <span id="val-ice">0%</span></strong>
+        <input id="sl-ice" type="range" min="0" max="100" step="1" value="0">
+      </label>
+    </section>
+
+    <!-- 1. Full-bleed Mixing Bench Title Banner -->
+    <section class="panel" aria-label="Banner preview">
+      <div id="bannerHost" class="panel-header has-banner"></div>
+    </section>
+
+    <div class="demo-grid">
+      <!-- 2. Ingredient Card (Macro Studio, 640x420) -->
+      <section class="demo-box">
+        <div class="demo-box-head">
+          <h3>Ingredient Card (Macro Studio)</h3>
+          <span class="pill">surface: "stock"</span>
+        </div>
+        <article id="stockHost" class="stock-card"></article>
+        <div class="demo-actions">
+          <button id="dlStockPng" class="primary" type="button">Download PNG (640×420)</button>
+          <button id="dlStockWebp" class="secondary" type="button">Download WebP</button>
+        </div>
+      </section>
+
+      <!-- 3. 420px Portrait Recipe Card -->
+      <section class="demo-box">
+        <div class="demo-box-head">
+          <h3>Portrait Recipe Card (420px)</h3>
+          <span class="pill">surface: "card"</span>
+        </div>
+        <article id="cardHost" class="recipe-card"></article>
+      </section>
+
+      <!-- 3. Standalone Square Portrait (640x640) -->
+      <section class="demo-box">
+        <div class="demo-box-head">
+          <h3>Standalone Square (640×640)</h3>
+          <label class="check-row" style="font-size:12px">
+            <input id="transparentSquare" type="checkbox"> Transparent BG
+          </label>
+        </div>
+        <div id="squareHost" class="square-stage"></div>
+        <div class="demo-actions">
+          <button id="dlSquarePng" class="primary" type="button">Download PNG</button>
+          <button id="dlSquareWebp" class="secondary" type="button">Download WebP</button>
+        </div>
+      </section>
+
+      <!-- 4. Compact Icon Surfaces -->
+      <section class="demo-box">
+        <div class="demo-box-head">
+          <h3>Compact Icons (64×64 &amp; 44×44)</h3>
+          <span class="pill">surface: "icon"</span>
+        </div>
+        <p class="micro">Automatically drops tiny droplets and foreground clutter while scaling up the top 3–4 hero motifs for small badge readability.</p>
+        <div class="icon-row">
+          <div class="icon-chip">
+            <div id="icon64Host" class="icon-frame s64"></div>
+            <small>64×64</small>
+          </div>
+          <div class="icon-chip">
+            <div id="icon44Host" class="icon-frame s44"></div>
+            <small>44×44</small>
+          </div>
+        </div>
+        <div class="demo-actions">
+          <button id="dlIconPng" class="secondary" type="button">Download Icon PNG (128×128)</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { SEED } from './data.js';
+    import { exportCompositeCanvas, extractMotifProfile, renderCompositeSVG } from './recipe-compositor.js';
+
+    const MOTIF_LABELS = {
+      blackcurrant: 'Blackcurrant',
+      strawberry: 'Strawberry',
+      raspberry: 'Raspberry',
+      blueberry: 'Blueberry',
+      mint: 'Mint',
+      'star-anise': 'Star anise',
+      ice: 'Ice'
+    };
+
+    const STATIC_PRESETS = {
+      'ing-20': {
+        blackcurrant: 0,
+        strawberry: 0,
+        raspberry: 0,
+        blueberry: 100,
+        mint: 65,
+        'star-anise': 75,
+        ice: 90
+      },
+      'pure-strawberry': {
+        blackcurrant: 0,
+        strawberry: 75,
+        raspberry: 0,
+        blueberry: 0,
+        mint: 0,
+        'star-anise': 0,
+        ice: 0
+      },
+      'custom-demo': {
+        blackcurrant: 65,
+        strawberry: 55,
+        raspberry: 50,
+        blueberry: 35,
+        mint: 45,
+        'star-anise': 40,
+        ice: 60
+      }
+    };
+
+    const META = {
+      'preset-4': { name: 'Red Berry Ice' },
+      'preset-9': { name: 'Deep Cassis Astaire' },
+      'preset-13': { name: 'Heisenberg Blackcurrant Ice' },
+      'ing-20': { name: 'Vampire Vape Heisenberg 6mg' },
+      'pure-strawberry': { name: 'Pure Strawberry Only' },
+      'custom-demo': { name: 'Custom Lab Mix' }
+    };
+
+    const sliders = {
+      blackcurrant: document.getElementById('sl-blackcurrant'),
+      strawberry: document.getElementById('sl-strawberry'),
+      raspberry: document.getElementById('sl-raspberry'),
+      blueberry: document.getElementById('sl-blueberry'),
+      mint: document.getElementById('sl-mint'),
+      'star-anise': document.getElementById('sl-star-anise'),
+      ice: document.getElementById('sl-ice')
+    };
+
+    const presetSelect = document.getElementById('presetSelect');
+    const transparentBox = document.getElementById('transparentSquare');
+    let activeMode = 'preset-4';
+
+    function currentRecipe() {
+      const motifWeights = {};
+      const activeNames = [];
+      for (const [k, el] of Object.entries(sliders)) {
+        const pct = Number(el.value);
+        motifWeights[k] = pct / 100;
+        if (pct > 1.5) activeNames.push(MOTIF_LABELS[k]);
+      }
+
+      const meta = META[activeMode] || META['custom-demo'];
+      const seedRecipe = SEED.recipes.find((x) => x.id === activeMode);
+      return {
+        id: activeMode,
+        name: meta.name,
+        profile: activeNames.length ? activeNames.join(', ') : 'No motifs selected',
+        complexity: seedRecipe?.complexity || Math.max(1, Math.min(5, activeNames.length)),
+        match: seedRecipe?.match ?? null,
+        activeCount: activeNames.length,
+        motifWeights
+      };
+    }
+
+    function syncLabels() {
+      for (const [k, el] of Object.entries(sliders)) {
+        document.getElementById(`val-${k}`).textContent = `${el.value}%`;
+      }
+    }
+
+    function renderAll() {
+      syncLabels();
+      const recipe = currentRecipe();
+      const opts = { seed: 'demo-live', ariaLabel: recipe.profile };
+
+      document.getElementById('bannerHost').innerHTML = `
+        <div class="flex">
+          <span class="eyebrow">On the mixing bench</span>
+          <button class="mini-button" type="button">↺ Reset recipe</button>
+        </div>
+        <h2>${recipe.name}</h2>
+        <p>${recipe.profile}</p>
+        ${renderCompositeSVG(recipe, { ...opts, surface: 'banner', className: 'panel-banner-art' })}
+      `;
+
+      document.getElementById('stockHost').innerHTML = `
+        <div class="stock-media">
+          ${renderCompositeSVG(recipe, { ...opts, surface: 'stock', className: 'stock-art composed-stock-art' })}
+          <span class="stock-art-tag">Composed</span>
+        </div>
+        <span class="pill">${recipe.activeCount} ${recipe.activeCount === 1 ? 'motif' : 'motifs'}</span>
+        <h3><span>${recipe.name}</span></h3>
+        <p>${recipe.profile}</p>
+      `;
+
+      document.getElementById('cardHost').innerHTML = `
+        ${renderCompositeSVG(recipe, { ...opts, surface: 'card', className: 'recipe-art composed-card-art' })}
+        <div class="card-top"><button class="fav on" type="button" aria-label="Favourite">♥</button></div>
+        <h3>${recipe.name}</h3>
+        <p>${recipe.profile}</p>
+        <div class="card-bottom">
+          <span class="match">${recipe.match != null ? recipe.match + '% profile match' : 'Your creation'}</span>
+          <span>${recipe.activeCount} ${recipe.activeCount === 1 ? 'motif' : 'motifs'}</span>
+        </div>
+        <div class="card-action"><button class="secondary" type="button">Mix this recipe ↗</button></div>
+      `;
+
+      const sqHost = document.getElementById('squareHost');
+      sqHost.classList.toggle('checker', transparentBox.checked);
+      sqHost.innerHTML = renderCompositeSVG(recipe, { ...opts, surface: 'square' });
+
+      document.getElementById('icon64Host').innerHTML = renderCompositeSVG(recipe, { seed: 'demo-live', surface: 'icon' });
+      document.getElementById('icon44Host').innerHTML = renderCompositeSVG(recipe, { seed: 'demo-live', surface: 'icon' });
+    }
+
+    function loadPresetValues(id) {
+      activeMode = id;
+      const seedRecipe = SEED.recipes.find((x) => x.id === id);
+      let vals;
+      if (seedRecipe) {
+        const { weights } = extractMotifProfile(seedRecipe);
+        vals = Object.fromEntries(Object.keys(sliders).map((k) => [k, Math.round((weights[k] || 0) * 100)]));
+      } else {
+        vals = STATIC_PRESETS[id] || STATIC_PRESETS['custom-demo'];
+      }
+      for (const [k, v] of Object.entries(vals)) sliders[k].value = String(v);
+      renderAll();
+    }
+
+    presetSelect.onchange = () => loadPresetValues(presetSelect.value);
+    for (const el of Object.values(sliders)) {
+      el.oninput = () => {
+        activeMode = 'custom-demo';
+        presetSelect.value = 'custom-demo';
+        renderAll();
+      };
+    }
+    transparentBox.onchange = renderAll;
+
+    document.getElementById('themeToggle').onclick = () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('ms-theme', next); } catch {}
+    };
+
+    async function triggerExport(surface, width, height, mimeType, ext) {
+      const recipe = currentRecipe();
+      const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+      const { dataUrl } = await exportCompositeCanvas(recipe, {
+        surface,
+        width,
+        height,
+        theme,
+        seed: 'demo-live',
+        transparent: transparentBox.checked && surface === 'square',
+        mimeType
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `${recipe.id}-${surface}.${ext}`;
+      a.click();
+    }
+
+    document.getElementById('dlStockPng').onclick = () => triggerExport('stock', 640, 420, 'image/png', 'png');
+    document.getElementById('dlStockWebp').onclick = () => triggerExport('stock', 640, 420, 'image/webp', 'webp');
+    document.getElementById('dlSquarePng').onclick = () => triggerExport('square', 640, 640, 'image/png', 'png');
+    document.getElementById('dlSquareWebp').onclick = () => triggerExport('square', 640, 640, 'image/webp', 'webp');
+    document.getElementById('dlIconPng').onclick = () => triggerExport('icon', 128, 128, 'image/png', 'png');
+
+    loadPresetValues('preset-4');
+  </script>
+</body>
+</html>
