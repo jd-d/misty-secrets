@@ -5,11 +5,6 @@ import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flex
 import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js';
 import { keepCharacterBottle } from './flavour-profile.js';
 
-const benchWide = typeof matchMedia === 'function' ? matchMedia('(min-width: 721px)') : { matches: true, addEventListener() {} };
-benchWide.addEventListener('change', () => {
-  if ($('#benchDrawer')) syncBenchDrawer();
-});
-
 export function captureBench(result = currentCalculation()) {
   return captureBenchState(state.parts, state.target, state.volume, state.mixSettings, result);
 }
@@ -59,15 +54,43 @@ export function changeBatch(value) {
 }
 
 export function syncBenchDrawer() {
-  $('#benchDrawer').open = benchWide.matches || state.benchDrawerOpen;
+  const drawer = $('#benchDrawer');
+  if (drawer) drawer.open = state.benchEditing || state.benchDrawerOpen;
 }
 
 export function bindMixBench() {
   $('#volume').onchange = (e) => changeBatch(e.target.value);
   syncBenchDrawer();
   $('#benchDrawer').ontoggle = (e) => {
-    if (!benchWide.matches) state.benchDrawerOpen = e.target.open;
+    state.benchDrawerOpen = e.target.open;
   };
+}
+
+export function scaleCurrentMixTo(targetVolume) {
+  if (!Number.isFinite(targetVolume) || targetVolume <= 0) return;
+  const current = captureBench();
+  if (!current) {
+    toast('Resolve the current mix before scaling.');
+    return;
+  }
+  const activeTotal = benchUsesMl() ? flexibleBenchTotal(state.benchSession, state.volume) : current.volume;
+  if (!(activeTotal > benchEpsilon)) return;
+  if (benchUsesMl() && state.benchSession) {
+    const ratio = targetVolume / activeTotal;
+    state.parts = state.parts.map((p) => {
+      const staged = state.benchSession.amounts.find((a) => a.id === p.id);
+      const ml = staged ? staged.ml : (p.pct * state.volume) / 100;
+      const pct = Math.min(100, ((ml * ratio) / targetVolume) * 100);
+      return { ...p, pct, desiredPct: pct, locked: staged ? staged.locked : p.locked };
+    });
+    state.mixSettings.boosterPct = ((state.benchSession.original.booster * ratio) / targetVolume) * 100;
+  }
+  state.volume = targetVolume;
+  state.edited = true;
+  resetBenchDraft();
+  hooks.renderParts();
+  hooks.renderWeights();
+  toast(`Scaled mix to ${benchNumber(targetVolume)} ml.`);
 }
 
 export function benchUsesMl() {
@@ -114,6 +137,7 @@ export function syncBenchAmounts() {
   const displayedVolume = useMl ? flexibleBenchTotal(state.benchSession, state.volume) : state.volume;
   $$('#ingredientRows .ingredient-amounts').forEach((group) => {
     const percent = group.querySelector('[data-pct]');
+    if (!percent) return;
     const absolute = group.querySelector('[data-absolute]');
     const row = group.closest('.ingredient-row');
     const p = state.parts[+percent.dataset.pct];
@@ -312,8 +336,10 @@ export function renderMixBench(result, preserveDraft) {
   syncBatchSelect();
   syncBenchAmounts();
   renderBenchCards();
+  syncBenchDrawer();
   $('#benchEdit').onclick = () => {
     state.benchEditing = state.flexibleVolume ? false : !state.benchEditing;
+    state.benchDrawerOpen = state.benchEditing;
     state.benchSession = null;
     renderMixBench(currentCalculation());
   };

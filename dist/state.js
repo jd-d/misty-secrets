@@ -35,6 +35,13 @@ function loadWeightPrecision() {
   return 3;
 }
 
+function loadStockArtMode() {
+  try {
+    if (localStorage.getItem('ms-stock-art-mode') === 'flavour') return 'flavour';
+  } catch {}
+  return 'photo';
+}
+
 const saved = loadNotebook();
 const balancePrefs =
   saved.balance && typeof saved.balance === 'object' ? saved.balance : { mode: 'classic', strength: 1, ceilings: {} };
@@ -52,6 +59,10 @@ export const state = {
   target: 6,
   volume: 10,
   edited: false,
+  autoScale: false,
+  stockFilter: 'all',
+  stockArtMode: loadStockArtMode(),
+  stockArtOverrides: new Set(),
   query: '',
   filter: 'all',
   sort: 'match',
@@ -121,16 +132,19 @@ export function recipeArt(r) {
 }
 
 export function artTag(flavour, cls, alt) {
-  return typeof flavour === 'string' && /^[a-z0-9-]+$/.test(flavour)
+  return typeof flavour === 'string' && /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(flavour)
     ? `<img class="${cls}" src="art/${flavour}.webp" alt="${esc(alt)}" loading="lazy" width="768" height="768">`
     : '';
 }
 
 export function ingredientLink(id, label) {
   const i = ingredients[id];
-  return i?.productUrl && !(id === 0 && label === 'Neutral base 0 mg/ml')
-    ? `<a class="ingredient-link" href="${esc(i.productUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(i.linkNote)} · Le Petit Vapoteur · opens in a new tab">${esc(label ?? i.name)}&nbsp;<span aria-hidden="true">↗</span>${id < 2 ? ' <small>(comparable)</small>' : ''}</a>`
-    : esc(label ?? i?.name ?? '');
+  const text = label ?? i?.name ?? '';
+  const nameMarkup = `<span>${esc(text)}</span>`;
+  if (i?.productUrl && !(id === 0 && label === 'Neutral base 0 mg/ml')) {
+    return `${nameMarkup}<a class="ext-link" href="${esc(i.productUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(i.linkNote)} · Le Petit Vapoteur · opens in a new tab" aria-label="View ${esc(text)} on Le Petit Vapoteur">↗</a>${id < 2 ? ' <small>(comparable)</small>' : ''}`;
+  }
+  return nameMarkup;
 }
 
 export function dateOnly() {
