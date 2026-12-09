@@ -1,5 +1,5 @@
-import { ingredients, recipeArtwork, SEED, weightPrecisions } from './data.js?v=2d7e86d';
-import { calculate, defaultMixSettings, recipeBatchVolume, validBatchVolume } from './calculator.js?v=2d7e86d';
+import { ingredients, recipeArtwork, SEED, weightPrecisions } from './data.js?v=5abf82b';
+import { calculate, defaultMixSettings, recipeBatchVolume, validBatchVolume } from './calculator.js?v=5abf82b';
 
 export const $ = (selector) => document.querySelector(selector);
 export const $$ = (selector) => [...document.querySelectorAll(selector)];

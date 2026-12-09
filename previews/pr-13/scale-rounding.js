@@ -1,14 +1,14 @@
-import { ingredients } from './data.js?v=2d7e86d';
-import { StrengthEngine } from './strength-engine.js?v=2d7e86d';
-import { benchNumber, formatNicotine } from './calculator.js?v=2d7e86d';
+import { ingredients } from './data.js?v=5abf82b';
+import { StrengthEngine } from './strength-engine.js?v=5abf82b';
+import { benchNumber, formatNicotine } from './calculator.js?v=5abf82b';
 import {
   buildScaleRoundResult,
   formatScaleRoundReadout,
   roundEpsilon,
   scaleRoundPlans
-} from './scale-rounding-engine.js?v=2d7e86d';
-import { $, $$, esc, hooks, openModal, resetBenchDraft, state, toast } from './state.js?v=2d7e86d';
-import { captureBench, installBenchResult } from './mixing-bench.js?v=2d7e86d';
+} from './scale-rounding-engine.js?v=5abf82b';
+import { $, $$, esc, hooks, openModal, resetBenchDraft, state, toast } from './state.js?v=5abf82b';
+import { captureBench, installBenchResult } from './mixing-bench.js?v=5abf82b';
 
 export function applyScaleRound(plan, original, precision, keepVolume, keepNicotine) {
   const result = buildScaleRoundResult(plan, original, precision, keepVolume, keepNicotine);
