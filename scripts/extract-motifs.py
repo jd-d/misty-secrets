@@ -20,6 +20,23 @@ SPECS = [
     ("mint", "Dewy Serrated Mint Leaves.png", "mint-leaves.webp", "white"),
     ("star-anise", "Hyperrealistic Star Anise Macro.png", "star-anise.webp", "white"),
     ("ice", "Glacial Ice Shard in Macro Detail.png", "ice-shard.webp", "black-ice"),
+    ("lemon", "Gl_istening Lemon Halves on White.png", "lemon-half.webp", "white"),
+    ("lime", "Dewy Lime Slice Macro.png", "lime-slice.webp", "white"),
+    ("mango", "Glossy Golden Mango Hedgehog Cubes.png", "mango-cheek.webp", "white"),
+    ("pineapple", "Glistening Golden Pineapple Wedge.png", "pineapple-wedge.webp", "white"),
+    ("watermelon", "Juicy Watermelon Slice Close-Up.png", "watermelon-wedge.webp", "white"),
+    ("peach", "Juicy Peach Duo with Dewdrops.png", "peach-half.webp", "white"),
+    ("cherry", "Dewy Glossy Cherry Pair.png", "cherry-pair.webp", "white"),
+    ("banana-candy", "Sugar-Dusted Banana Gummy Cluster.png", "banana-candies.webp", "white"),
+    ("banana-flambe", "Glossy Caramelised Banana Slices.png", "banana-flambe.webp", "white"),
+    # Large glossy specular highlights must not be punched out as enclosed background gaps.
+    ("caramel", "Glossy Caramel Candy Stack.png", "caramel-cubes.webp", "white", {"holes": False}),
+    ("bubblegum", "Glossy Pink and Blue Gumball Cluster.png", "bubblegum-balls.webp", "white", {"holes": False}),
+    # Wispy pale fibres blend into the white background: wider soft rim plus a small choke.
+    ("candy-floss", "Pink and Purple Cotton Candy Cloud.png", "candy-floss.webp", "white", {"rim": 7, "rim_min": 150, "choke": 2}),
+    ("violet", "Sugared Violet Blossom Cluster.png", "violet-blossoms.webp", "white"),
+    ("chilli", "Glossy Water-Dappled Red Chilli Pepper.png", "red-chilli.webp", "white"),
+    ("tobacco", "Dried Golden Tobacco Leaf Macro.png", "tobacco-leaf.webp", "white"),
 ]
 
 MAX_DIM = 560
@@ -156,7 +173,7 @@ def fill_low_alpha_rgb(rgb: np.ndarray, alpha: np.ndarray, low_mask: np.ndarray,
     return out
 
 
-def matte_white(img: Image.Image) -> Image.Image:
+def matte_white(img: Image.Image, holes: bool = True, rim: int = 3, rim_min: float = 185.0, choke: int = 0) -> Image.Image:
     rgb = np.asarray(img.convert("RGB"), dtype=np.float32)
     mn = rgb.min(axis=2)
     mx = rgb.max(axis=2)
@@ -164,16 +181,18 @@ def matte_white(img: Image.Image) -> Image.Image:
 
     bg_seed = (mn >= 242) & (chroma <= 14)
     bg = border_flood_fill(bg_seed)
-    holes = find_large_white_holes(rgb, bg, min_area=60)
-    bg = bg | holes
+    if holes:
+        bg = bg | find_large_white_holes(rgb, bg, min_area=60)
+    if choke:
+        bg = bg | (dilate(bg, choke) & (mn > rim_min))
 
     fg = ~bg
     alpha = np.where(fg, 1.0, 0.0).astype(np.float32)
 
     # Rim zone: foreground pixels within 3px of background
-    rim = fg & dilate(bg, 3)
+    rim_zone = fg & dilate(bg, rim)
     dist = np.sqrt(np.sum((255.0 - rgb) ** 2, axis=2))
-    soft_rim = rim & (mn > 185) & (dist < 72)
+    soft_rim = rim_zone & (mn > rim_min) & (dist < 72)
 
     a_rim = np.clip((dist - 10.0) / 56.0, 0.0, 1.0)
     alpha[soft_rim] = a_rim[soft_rim]
@@ -183,8 +202,8 @@ def matte_white(img: Image.Image) -> Image.Image:
     rgb[soft_rim] = decontam[soft_rim]
 
     # Replace very low-alpha RGB with nearby opaque foreground colour to prevent chalk halo on dark themes
-    low_alpha = rim & (alpha > 0.0) & (alpha < 0.25)
-    solid_fg = fg & (alpha > 0.9) & (~rim)
+    low_alpha = rim_zone & (alpha > 0.0) & (alpha < 0.25)
+    solid_fg = fg & (alpha > 0.9) & (~rim_zone)
     rgb = fill_low_alpha_rgb(rgb, alpha, low_alpha, solid_fg)
 
     rgba = np.dstack([np.clip(rgb, 0, 255), np.clip(alpha * 255.0, 0, 255)]).astype(np.uint8)
@@ -277,12 +296,13 @@ def main() -> None:
     manifest: dict[str, dict[str, object]] = {}
     qa_items: list[tuple[str, Image.Image]] = []
 
-    for motif_id, raw_name, out_name, mode in SPECS:
+    for motif_id, raw_name, out_name, mode, *extra in SPECS:
+        opts = extra[0] if extra else {}
         src = RAW_DIR / raw_name
         if not src.exists():
             raise FileNotFoundError(f"Missing raw motif: {src}")
         with Image.open(src) as im:
-            rgba = matte_white(im) if mode == "white" else matte_black_ice(im)
+            rgba = matte_white(im, **opts) if mode == "white" else matte_black_ice(im)
         trimmed = trim_and_scale(rgba)
         out_path = OUT_DIR / out_name
         quality = 92 if mode == "black-ice" else 90

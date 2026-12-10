@@ -41,3 +41,23 @@
 - **QA sheet:** `scripts/extract-motifs.py` writes its contact sheet to `_local/motif-qa.png`.
 - **Illustration backup:** `_local/art-backup-illustrations/` is a redundant copy of `dist/art/flavour/` (the pre-photo ingredient illustrations, also preserved in git history).
 - **Consequence:** a fresh clone cannot re-extract motifs until `_local/motif-raw/` is restored from the owner's backup. Back this folder up outside git.
+
+## 2026-12-10 — 22-motif kit and composition budget
+
+### Motif kit
+
+- 15 motifs added through the standard workflow (`_local/motif-raw/` → `scripts/extract-motifs.py` → `dist/art/motifs/`). The existing 7 sprites re-extract byte-identically.
+- `scripts/extract-motifs.py` SPECS entries accept an optional 5th element of `matte_white()` options:
+  - `{"holes": False}` for glossy subjects (caramel, gumballs): large pure-white specular highlights were otherwise punched out as "enclosed background gaps" and showed as black spots on dark surfaces.
+  - `{"rim": 7, "rim_min": 150, "choke": 2}` for wispy pale subjects (candy floss): a wider soft rim plus a small choke removes the pale halo on dark surfaces.
+- Large cut fruit keeps `physicalScale` near strawberry (1.0–1.05) rather than true size, so pieces fit the 640×420 `stock` frame.
+
+### Composition budget (`curateComposition()` in `dist/recipe-compositor.js`)
+
+- Applied in `computeRecipeScene()` after `extractMotifProfile()`, for every surface.
+- **Hero:** the heaviest body motif (`FRUIT_IDS`). Only the hero may use extra cluster instances (slot keys not ending in `-0`).
+- **Supports:** at most 2 more bodies, each with at least 40% of the hero's weight; drawn once. A support under 80% of the hero's `physicalScale` sits in front at true size (still-life convention: small items in front); a similar-sized support is set back (0.86 depth scale, lower `z`).
+- **Garnish:** with 3 bodies, mint is dropped, ice is capped at 0.6 (back shard + two chips), and star anise is kept once only if its weight is at least 0.35. With 2 bodies, mint is kept only if at least 0.45 and ice is capped at 0.66.
+- Ice is atmosphere, not a subject: the back shard is 0.75× (0.7× on `stock`) and front chips are about a third of hero size.
+- Settling: different motifs repel at 0.9× of combined radius (same motif 0.86×) so supports peek out beside the hero. The `stock` surface uses `baseUnit` 268, `kx` 0.08, `upBiasScale` 0.5 and `aspectSpreadX` 1.45 so clusters spread sideways instead of off the top edge.
+- `dist/compositor-demo.html` builds its sliders from `MOTIFS`, lists every preset and composable ingredient, and dims any slider the budget leaves out.

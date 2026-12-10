@@ -8,17 +8,20 @@
   - Integrated live compositor artwork across Mixing Lab headers (`.panel-header.has-banner`), Recipes grid cards (`recipeVisual()`), Tasting Journal icons (`renderJournal()`), and covered Ingredients cards (`renderIngredientCompositeSVG()` on `surface: 'stock'`) in `dist/app.js` and `dist/style.css`.
   - Added Ingredients view Product photos / Flavour art / Studio art switcher (global segmented switch + per-card flip cycling all available art) backed by `dist/art/flavour/` studio illustrations (`ingredientIllustration`) and live motif compositions (`canComposeIngredient()`).
   - Added interactive preview workbench (`dist/compositor-demo.html`) and local static server (`scripts/serve-dist.mjs`).
+- **22-motif kit and composition budget (2026-12-10):**
+  - Added 15 motifs (lemon, lime, mango, pineapple, watermelon, peach, cherry, banana candies, caramelised banana, caramel cubes, bubblegum balls, candy floss, violet blossoms, red chilli, tobacco leaf); every flavoured ingredient and preset now composes.
+  - Added `curateComposition()` (hero + at most two supports + garnish budget) so many-ingredient recipes read as composed still lifes, and made the demo workbench data-driven from `MOTIFS`.
 
-## P1: Complete the Flavour Motif Library
+## P1: Optional Motif Additions
 
-Expand `dist/art/motifs/` and `INGREDIENT_MOTIFS` in `dist/recipe-compositor.js` using the locked studio cutout workflow in `.hygiene/AGENTS.md` so all 21 presets (`preset-0` through `preset-20`) and custom recipes compose dynamically and static `dist/art/recipe-preset-*.webp` fallbacks can be retired.
+All flavoured ingredients (ids 2-31) and all 21 presets now compose from the 22-motif kit. The base (0) and booster (1) have no flavour and stay on studio art or photos. Optional extra motifs, only if a flavour reads poorly without them:
 
-- **Citrus and tropical (7 motifs):** halved lemon, lemon peel curl, lime slice, mango slice/cheek, peach wedge, watermelon wedge, pineapple wedge.
-- **Banana, candy, and dessert (7 motifs):** yellow banana candies, caramelized banana slices, golden caramel ribbon, pink bubblegum spheres, spun cotton candy tuft, violet blossom, sugared violet candy.
-- **Dark fruit, spice, and tobacco (4 motifs):** red grapes cluster, cherry, small red chilli, blond tobacco leaf / golden cereal grain.
+- Lemon peel curl, sugared violet candy, red grape cluster, golden cereal grain (for Cirkus Sweet), pink grapefruit (if Pinkman's citrus is grapefruit rather than lemon).
+- Decide whether the now-unused static `dist/art/recipe-preset-*.webp` fallbacks are retired (owner decision; they are kept for now).
 
 ## P2: Compositor Polish and Verification
 
 - Add an optional in-app image download action (PNG/WebP via `exportCompositeCanvas()`) for custom saved recipes on the Mixing Lab or Recipes view.
 - Extend `check-browser.mjs` to assert composed SVG rendering across `#lab` (`.panel-header.has-banner`), `#collection` (`.composed-card-art`), and `#journal` (`.journal-icon`) on both desktop and mobile viewports.
+- Composition polish found during the 2026-12-10 review: tall heroes (mango, blueberries, strawberry pair) still touch the top edge of the `stock` card; Tropi Cool (mango + pineapple + lemon) is busy; on Cirkus Sweet the caramel sits in front of the tobacco leaf; strawberry as a similar-sized support can rise above the blackcurrant hero on `card`.
 - Evaluate optional offline "Option D" lighting harmonization passes only for select flagship presets if needed after the full motif kit is complete.

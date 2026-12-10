@@ -40,5 +40,95 @@
     "width": 507,
     "height": 560,
     "aspect": 0.9054
+  },
+  "lemon": {
+    "file": "lemon-half.webp",
+    "width": 560,
+    "height": 453,
+    "aspect": 1.2362
+  },
+  "lime": {
+    "file": "lime-slice.webp",
+    "width": 517,
+    "height": 560,
+    "aspect": 0.9232
+  },
+  "mango": {
+    "file": "mango-cheek.webp",
+    "width": 560,
+    "height": 506,
+    "aspect": 1.1067
+  },
+  "pineapple": {
+    "file": "pineapple-wedge.webp",
+    "width": 560,
+    "height": 501,
+    "aspect": 1.1178
+  },
+  "watermelon": {
+    "file": "watermelon-wedge.webp",
+    "width": 545,
+    "height": 560,
+    "aspect": 0.9732
+  },
+  "peach": {
+    "file": "peach-half.webp",
+    "width": 560,
+    "height": 521,
+    "aspect": 1.0749
+  },
+  "cherry": {
+    "file": "cherry-pair.webp",
+    "width": 467,
+    "height": 560,
+    "aspect": 0.8339
+  },
+  "banana-candy": {
+    "file": "banana-candies.webp",
+    "width": 560,
+    "height": 466,
+    "aspect": 1.2017
+  },
+  "banana-flambe": {
+    "file": "banana-flambe.webp",
+    "width": 560,
+    "height": 538,
+    "aspect": 1.0409
+  },
+  "caramel": {
+    "file": "caramel-cubes.webp",
+    "width": 560,
+    "height": 555,
+    "aspect": 1.009
+  },
+  "bubblegum": {
+    "file": "bubblegum-balls.webp",
+    "width": 560,
+    "height": 552,
+    "aspect": 1.0145
+  },
+  "candy-floss": {
+    "file": "candy-floss.webp",
+    "width": 546,
+    "height": 560,
+    "aspect": 0.975
+  },
+  "violet": {
+    "file": "violet-blossoms.webp",
+    "width": 479,
+    "height": 560,
+    "aspect": 0.8554
+  },
+  "chilli": {
+    "file": "red-chilli.webp",
+    "width": 560,
+    "height": 501,
+    "aspect": 1.1178
+  },
+  "tobacco": {
+    "file": "tobacco-leaf.webp",
+    "width": 542,
+    "height": 560,
+    "aspect": 0.9679
   }
 }

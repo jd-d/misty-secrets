@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { flavourArt, ingredientIllustration, ingredients, SEED } from './dist/data.js';
-import { canComposeIngredient, renderIngredientCompositeSVG } from './dist/recipe-compositor.js';
+import { canComposeIngredient, INGREDIENT_MOTIFS, MOTIFS, renderIngredientCompositeSVG } from './dist/recipe-compositor.js';
 import {
   autoScaleParts,
   calculate,
@@ -362,11 +362,19 @@ for (const [id, artKey] of Object.entries(ingredientIllustration)) {
   const artPath = new URL(`./dist/art/${artKey}.webp`, import.meta.url);
   assert.equal(fs.existsSync(artPath), true, `missing flavour illustration for ingredient ${id}: ${artPath.pathname}`);
 }
-for (const id of [20, 24, 26, 27]) {
-  assert.equal(canComposeIngredient(id), true, `expected ingredient ${id} to be composable`);
+for (const item of SEED.ingredients) {
+  const flavoured = item.id > 1;
+  assert.equal(canComposeIngredient(item.id), flavoured, `ingredient ${item.id} composability should be ${flavoured}`);
+  if (flavoured) {
+    assert.ok(renderIngredientCompositeSVG(item.id).includes('<svg'), `ingredient ${item.id} should render a composed SVG`);
+  }
 }
-assert.equal(canComposeIngredient(28), false, 'Crazy Mango should not be composable yet');
-assert.equal(canComposeIngredient(30), false, 'Partial Mangue Framboise should not be composable as single card');
+for (const [id, map] of Object.entries(INGREDIENT_MOTIFS)) {
+  for (const motifId of Object.keys(map)) assert.ok(MOTIFS[motifId], `ingredient ${id} maps unknown motif ${motifId}`);
+}
+for (const m of Object.values(MOTIFS)) {
+  assert.equal(fs.existsSync(new URL(`./dist/${m.src}`, import.meta.url)), true, `missing motif sprite ${m.src}`);
+}
 const composedSample = renderIngredientCompositeSVG(27);
 assert.ok(composedSample.includes('<svg') && composedSample.includes('viewBox="0 0 640 420"'), 'ingredient 27 SVG should use stock viewBox');
 console.log('Ingredient flavour illustrations and single-ingredient compositor checks passed.');

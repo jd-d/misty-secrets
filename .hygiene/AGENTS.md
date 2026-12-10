@@ -30,11 +30,12 @@ Only generate a new motif image when a genuinely new flavour note is added to `d
 3. Register the motif in `SPECS` inside `scripts/extract-motifs.py` and run `scripts/extract-motifs.py` (with `Pillow` + `numpy` and WebP support) to extract a trimmed `<= 560px` RGBA `.webp` into `dist/art/motifs/` and update `dist/art/motifs/manifest.json`.
 4. Visually inspect the extracted cutout on both light (`#f7f6fc`) and dark (`#14142a`) backgrounds to verify zero edge halos or clipped highlights.
 5. Add the motif's metadata (`width`, `height`, `physicalScale`, `color`, `accent`) to `MOTIFS` and map relevant ingredients in `INGREDIENT_MOTIFS` inside `dist/recipe-compositor.js`.
-6. Preview all four surfaces in Light and Dark mode using `dist/compositor-demo.html` served via `node scripts/serve-dist.mjs`.
+6. Add the motif to `FRUIT_IDS` and `EXTENDED_BODY_SLOTS` if it is a body (not a garnish prop), add it to `COMPOSABLE_INGREDIENTS` for its ingredients, then preview all surfaces in Light and Dark mode using `dist/compositor-demo.html` served via `node scripts/serve-dist.mjs`.
 
 ### Compositor Invariants
 
 - **Locked physical proportions:** Express flavour weight through multi-instance clustering and foreground depth (`z`), never by inflating small berries larger than larger fruit (for example, `raspberry` stays smaller than `strawberry`).
+- **Composition budget:** Keep `curateComposition()` active: one hero body, at most two supporting bodies, and garnish (mint, ice, star anise) that thins as the scene fills. Judge compositor changes by rendering all presets and ingredient cards, not by a single example.
 - **Force-settled compaction:** Keep the deterministic compaction pass and envelope-anchored foliage/foreground props active so removing or zeroing an ingredient pulls remaining items together without gaps.
 - **Strict `0%` removal:** Motifs at or below `ACTIVE_EPS` (`0.015`) must never render; `ice <= ACTIVE_EPS` must also emit zero droplets.
 - **Legacy static art and optional polish:** Existing `dist/art/recipe-preset-*.webp` files remain only as transitional fallbacks for presets whose flavour motifs are not yet in `dist/art/motifs/`. Optional GenAI lighting harmonization ("Option D") may be run offline only when explicitly requested, using an `exportCompositeCanvas()` output as the layout reference.

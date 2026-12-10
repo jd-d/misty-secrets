@@ -92,21 +92,235 @@ export const MOTIFS = {
     physicalScale: 1.12,
     color: '#91c2dc',
     accent: '#d7f1ff'
+  },
+  lemon: {
+    id: 'lemon',
+    label: 'Lemon halves',
+    file: 'lemon-half.webp',
+    src: 'art/motifs/lemon-half.webp',
+    width: 560,
+    height: 453,
+    role: 'fruit',
+    scale: 1.15,
+    physicalScale: 1.15,
+    color: '#e8c21a',
+    accent: '#ffe466'
+  },
+  lime: {
+    id: 'lime',
+    label: 'Lime slice',
+    file: 'lime-slice.webp',
+    src: 'art/motifs/lime-slice.webp',
+    width: 517,
+    height: 560,
+    role: 'fruit',
+    scale: 1.0,
+    physicalScale: 1.0,
+    color: '#5aa51e',
+    accent: '#a6e05a'
+  },
+  mango: {
+    id: 'mango',
+    label: 'Mango cheek',
+    file: 'mango-cheek.webp',
+    src: 'art/motifs/mango-cheek.webp',
+    width: 560,
+    height: 506,
+    role: 'hero',
+    scale: 1.02,
+    physicalScale: 1.02,
+    color: '#f0a020',
+    accent: '#ffc857'
+  },
+  pineapple: {
+    id: 'pineapple',
+    label: 'Pineapple wedge',
+    file: 'pineapple-wedge.webp',
+    src: 'art/motifs/pineapple-wedge.webp',
+    width: 560,
+    height: 501,
+    role: 'hero',
+    scale: 1.0,
+    physicalScale: 1.0,
+    color: '#e9b923',
+    accent: '#ffe07a'
+  },
+  watermelon: {
+    id: 'watermelon',
+    label: 'Watermelon wedge',
+    file: 'watermelon-wedge.webp',
+    src: 'art/motifs/watermelon-wedge.webp',
+    width: 545,
+    height: 560,
+    role: 'hero',
+    scale: 1.05,
+    physicalScale: 1.05,
+    color: '#e2333f',
+    accent: '#ff7a84'
+  },
+  peach: {
+    id: 'peach',
+    label: 'Peach halves',
+    file: 'peach-half.webp',
+    src: 'art/motifs/peach-half.webp',
+    width: 560,
+    height: 521,
+    role: 'hero',
+    scale: 1.05,
+    physicalScale: 1.05,
+    color: '#f08a3c',
+    accent: '#ffb27a'
+  },
+  cherry: {
+    id: 'cherry',
+    label: 'Cherry pair',
+    file: 'cherry-pair.webp',
+    src: 'art/motifs/cherry-pair.webp',
+    width: 467,
+    height: 560,
+    role: 'fruit',
+    scale: 0.85,
+    physicalScale: 0.85,
+    color: '#8e1020',
+    accent: '#d8344a'
+  },
+  'banana-candy': {
+    id: 'banana-candy',
+    label: 'Banana candies',
+    file: 'banana-candies.webp',
+    src: 'art/motifs/banana-candies.webp',
+    width: 560,
+    height: 466,
+    role: 'candy',
+    scale: 0.95,
+    physicalScale: 0.95,
+    color: '#f2d02a',
+    accent: '#fff07a'
+  },
+  'banana-flambe': {
+    id: 'banana-flambe',
+    label: 'Caramelised banana',
+    file: 'banana-flambe.webp',
+    src: 'art/motifs/banana-flambe.webp',
+    width: 560,
+    height: 538,
+    role: 'dessert',
+    scale: 1.08,
+    physicalScale: 1.08,
+    color: '#c9792a',
+    accent: '#f0b35a'
+  },
+  caramel: {
+    id: 'caramel',
+    label: 'Caramel cubes',
+    file: 'caramel-cubes.webp',
+    src: 'art/motifs/caramel-cubes.webp',
+    width: 560,
+    height: 555,
+    role: 'candy',
+    scale: 0.95,
+    physicalScale: 0.95,
+    color: '#b86a1e',
+    accent: '#e8a04a'
+  },
+  bubblegum: {
+    id: 'bubblegum',
+    label: 'Bubblegum balls',
+    file: 'bubblegum-balls.webp',
+    src: 'art/motifs/bubblegum-balls.webp',
+    width: 560,
+    height: 552,
+    role: 'candy',
+    scale: 0.9,
+    physicalScale: 0.9,
+    color: '#f2588f',
+    accent: '#7cc8ef'
+  },
+  'candy-floss': {
+    id: 'candy-floss',
+    label: 'Candy floss',
+    file: 'candy-floss.webp',
+    src: 'art/motifs/candy-floss.webp',
+    width: 546,
+    height: 560,
+    role: 'candy',
+    scale: 1.18,
+    physicalScale: 1.18,
+    color: '#f27fb8',
+    accent: '#c79af0'
+  },
+  violet: {
+    id: 'violet',
+    label: 'Violet blossoms',
+    file: 'violet-blossoms.webp',
+    src: 'art/motifs/violet-blossoms.webp',
+    width: 479,
+    height: 560,
+    role: 'floral',
+    scale: 1.0,
+    physicalScale: 1.0,
+    color: '#6a2bb0',
+    accent: '#a77ae0'
+  },
+  chilli: {
+    id: 'chilli',
+    label: 'Red chilli',
+    file: 'red-chilli.webp',
+    src: 'art/motifs/red-chilli.webp',
+    width: 560,
+    height: 501,
+    role: 'spice',
+    scale: 1.08,
+    physicalScale: 1.08,
+    color: '#c8161e',
+    accent: '#f2513b'
+  },
+  tobacco: {
+    id: 'tobacco',
+    label: 'Blond tobacco leaf',
+    file: 'tobacco-leaf.webp',
+    src: 'art/motifs/tobacco-leaf.webp',
+    width: 542,
+    height: 560,
+    role: 'leaf',
+    scale: 1.05,
+    physicalScale: 1.05,
+    color: '#c08a2a',
+    accent: '#e8bd5c'
   }
 };
 
 export const INGREDIENT_MOTIFS = {
   3: { mint: 0.55, ice: 1.0 },
+  2: { mango: 1.0, pineapple: 0.85, lemon: 0.45, ice: 0.6, mint: 0.2 },
   4: { blackcurrant: 0.85, raspberry: 0.9, strawberry: 0.7, 'star-anise': 0.85, mint: 0.55, ice: 0.35 },
-  7: { raspberry: 0.85, strawberry: 0.75, blueberry: 0.45 },
+  5: { chilli: 1.0 },
+  6: { lemon: 1.0, ice: 0.8, mint: 0.35 },
+  7: { raspberry: 0.85, strawberry: 0.75, lemon: 0.55, blueberry: 0.45 },
+  8: { 'banana-candy': 1.0 },
+  9: { caramel: 1.0 },
+  10: { violet: 1.0 },
+  11: { lemon: 1.0, ice: 0.75, mint: 0.35 },
   12: { mint: 0.55, ice: 1.0 },
+  13: { lime: 1.0, lemon: 0.9 },
   14: { strawberry: 1.0, ice: 0.7, mint: 0.25 },
+  15: { 'banana-candy': 1.0 },
   16: { blackcurrant: 1.0, ice: 0.55, mint: 0.35 },
+  17: { bubblegum: 1.0, watermelon: 0.4, pineapple: 0.35 },
+  18: { 'banana-flambe': 1.0 },
+  19: { 'candy-floss': 1.0 },
   20: { blueberry: 1.0, 'star-anise': 0.75, mint: 0.65, ice: 0.9 },
+  21: { lemon: 1.0, ice: 0.75, mint: 0.3 },
+  22: { watermelon: 1.0, ice: 0.6, mint: 0.3 },
+  23: { tobacco: 1.0, caramel: 0.6 },
   24: { blackcurrant: 1.0, ice: 0.55, mint: 0.35 },
+  25: { 'banana-candy': 1.0 },
   26: { strawberry: 1.0, mint: 0.2 },
   27: { blackcurrant: 0.85, raspberry: 0.9, strawberry: 0.7, 'star-anise': 0.85, mint: 0.55, ice: 0.35 },
-  30: { raspberry: 0.8 }
+  28: { mango: 1.0, ice: 0.85, mint: 0.3 },
+  29: { cherry: 1.0, ice: 0.8, mint: 0.25 },
+  30: { mango: 1.0, raspberry: 0.85 },
+  31: { peach: 1.0, ice: 0.75, mint: 0.25 }
 };
 
 export const SURFACE_SPECS = {
@@ -117,7 +331,9 @@ export const SURFACE_SPECS = {
   icon: { width: 128, height: 128, preserveAspectRatio: 'xMidYMid meet' }
 };
 
-export const COMPOSABLE_INGREDIENTS = new Set([3, 4, 12, 14, 16, 20, 24, 26, 27]);
+export const COMPOSABLE_INGREDIENTS = new Set([
+  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31
+]);
 
 export function canComposeIngredient(id) {
   const numId = Number(id);
@@ -198,7 +414,76 @@ export function canComposeRecipe(recipe, ingList = ingredients) {
 }
 
 const ACTIVE_EPS = 0.015;
-const FRUIT_IDS = ['strawberry', 'raspberry', 'blackcurrant', 'blueberry'];
+const FRUIT_IDS = [
+  'strawberry',
+  'raspberry',
+  'blackcurrant',
+  'blueberry',
+  'lemon',
+  'lime',
+  'mango',
+  'pineapple',
+  'watermelon',
+  'peach',
+  'cherry',
+  'banana-candy',
+  'banana-flambe',
+  'caramel',
+  'bubblegum',
+  'candy-floss',
+  'violet',
+  'chilli',
+  'tobacco'
+];
+
+// Body slots for the extended motif kit: [motifId, key, minWeight, dxU, dyU, rot, opts].
+// The settle pass compacts whichever bodies are active, so these are starting positions.
+const EXTENDED_BODY_SLOTS = [
+  ['watermelon', 'melon-0', ACTIVE_EPS, 0.0, 0.0, -8, { z: 32 }],
+  ['mango', 'mango-0', ACTIVE_EPS, -0.3, 0.02, -10, { z: 34 }],
+  ['pineapple', 'pine-0', ACTIVE_EPS, 0.55, -0.04, 12, { z: 30, flipX: true }],
+  ['peach', 'peach-0', ACTIVE_EPS, 0.1, 0.0, -6, { z: 36 }],
+  ['tobacco', 'tob-0', ACTIVE_EPS, -0.45, -0.1, -18, { z: 26, upBias: -0.2 }],
+  ['candy-floss', 'floss-0', ACTIVE_EPS, -0.2, -0.06, 0, { z: 30 }],
+  ['lemon', 'lemon-0', ACTIVE_EPS, -0.5, 0.06, -6, { z: 38 }],
+  ['lime', 'lime-0', ACTIVE_EPS, 0.5, 0.04, 10, { z: 40 }],
+  ['lime', 'lime-1', 0.75, 0.86, 0.14, -14, { mult: 0.82, z: 44, flipX: true }],
+  ['banana-flambe', 'flambe-0', ACTIVE_EPS, -0.1, 0.04, -4, { z: 36 }],
+  ['violet', 'violet-0', ACTIVE_EPS, 0.3, -0.08, 8, { z: 34, upBias: -0.15 }],
+  ['chilli', 'chilli-0', ACTIVE_EPS, 0.2, 0.16, -20, { z: 46 }],
+  ['caramel', 'caramel-0', ACTIVE_EPS, 0.45, 0.08, 6, { z: 42 }],
+  ['banana-candy', 'bcandy-0', ACTIVE_EPS, -0.4, 0.08, -8, { z: 40 }],
+  ['bubblegum', 'gum-0', ACTIVE_EPS, -0.6, 0.06, 0, { z: 40 }],
+  ['bubblegum', 'gum-1', 0.72, 0.62, 0.16, 18, { mult: 0.8, z: 46, flipX: true }],
+  ['cherry', 'cherry-0', ACTIVE_EPS, 0.6, 0.06, 8, { z: 44 }],
+  ['cherry', 'cherry-1', 0.72, -0.62, 0.12, -14, { mult: 0.86, z: 46, flipX: true }]
+];
+
+// Composition budget: one hero body, at most two supporting bodies, and garnish that thins out
+// as the scene fills, so many-ingredient recipes read as a composed still life, not a pile.
+const MAX_SUPPORT_BODIES = 2;
+const SUPPORT_MIN_RATIO = 0.4;
+
+export function curateComposition(weights) {
+  const w = { ...weights };
+  const bodies = FRUIT_IDS.filter((id) => (w[id] || 0) > ACTIVE_EPS).sort((a, b) => w[b] - w[a]);
+  const hero = bodies[0] || null;
+  const support = [];
+  for (const id of bodies.slice(1)) {
+    if (support.length < MAX_SUPPORT_BODIES && w[id] >= w[hero] * SUPPORT_MIN_RATIO) support.push(id);
+    else w[id] = 0;
+  }
+  const bodyCount = (hero ? 1 : 0) + support.length;
+  if (bodyCount >= 3) {
+    w.mint = 0;
+    w.ice = Math.min(w.ice || 0, 0.6);
+    w['star-anise'] = (w['star-anise'] || 0) >= 0.35 ? Math.min(w['star-anise'], 0.8) : 0;
+  } else if (bodyCount === 2) {
+    if ((w.mint || 0) < 0.45) w.mint = 0;
+    w.ice = Math.min(w.ice || 0, 0.66);
+  }
+  return { weights: w, hero, support };
+}
 
 function slotRand(seedBase, slotKey) {
   return mulberry32(hashString(`${seedBase}:${slotKey}`))();
@@ -409,7 +694,7 @@ const SURFACE_CONFIGS = {
   },
   stock: {
     surface: 'stock',
-    baseUnit: 292,
+    baseUnit: 268,
     center: { x: 312, y: 222 },
     groundY: 368,
     topPad: -18,
@@ -418,10 +703,11 @@ const SURFACE_CONFIGS = {
     centerRange: [298, 324],
     allowBleed: true,
     heroScaleFloor: 0.92,
-    kx: 0.13,
-    ky: 0.08,
-    upBiasScale: 0.8,
-    aspectSpreadX: 1.12,
+    // Landscape card: let clusters spread sideways instead of stacking off the top edge.
+    kx: 0.08,
+    ky: 0.1,
+    upBiasScale: 0.5,
+    aspectSpreadX: 1.45,
     shadowMaxRx: 290,
     shadowRy: 38,
     shadowOpacity: 0.36,
@@ -435,7 +721,7 @@ const SURFACE_CONFIGS = {
   }
 };
 
-function spawnFruitBodies(weights, cfg, seedBase) {
+function spawnFruitBodies(weights, cfg, seedBase, hero = null) {
   const u = cfg.baseUnit;
   const cx = cfg.center.x;
   const gy = cfg.groundY;
@@ -456,9 +742,15 @@ function spawnFruitBodies(weights, cfg, seedBase) {
   const pushBody = (motifId, key, minW, dxU, dyU, rot, { mult = 1, flipX = false, depthBlur = false, z = 34, upBias = 0, jy = 8 } = {}) => {
     const w = weights[motifId] || 0;
     if (w <= minW) return;
+    // Only the hero may cluster; supporting bodies appear once. Like a real still life, a support much
+    // smaller than the hero sits in front of it at true size; a similar-sized support is set back in depth.
+    const isHero = !hero || motifId === hero;
+    if (!isHero && !key.endsWith('-0')) return;
     const m = MOTIFS[motifId];
-    const boxSize = u * m.physicalScale * heroBoost * organicScale(w, mult);
-    const zBoost = Math.round(w * 10);
+    const smallSupport = !isHero && m.physicalScale < MOTIFS[hero].physicalScale * 0.8;
+    const depthMult = isHero || smallSupport ? 1 : 0.86;
+    const boxSize = u * m.physicalScale * heroBoost * organicScale(w, mult) * depthMult;
+    const zBoost = Math.round(w * 10) + (isHero ? 8 : smallSupport ? 16 : -4);
     const x = cx + dxU * sx * u + slotJitter(seedBase, `${key}-x`, 10);
     const y = gy - 0.52 * u + dyU * cfg.upBiasScale * u + slotJitter(seedBase, `${key}-y`, jy);
     const item = createItem(motifId, x, y, boxSize, {
@@ -486,6 +778,10 @@ function spawnFruitBodies(weights, cfg, seedBase) {
   pushBody('blueberry', 'blue-0', ACTIVE_EPS, 0.64, 0.02, 10, { mult: 1.0, z: 38 });
   pushBody('blueberry', 'blue-1', 0.45, 0.32, -0.3, -16, { mult: 0.9, flipX: true, depthBlur: true, z: 24, upBias: -0.38 });
   pushBody('blueberry', 'blue-2', 0.8, 0.76, 0.22, 22, { mult: 0.88, z: 45 });
+
+  for (const [motifId, key, minW, dxU, dyU, rot, opts] of EXTENDED_BODY_SLOTS) {
+    pushBody(motifId, key, minW, dxU, dyU, rot, opts);
+  }
 
   return items;
 }
@@ -518,7 +814,7 @@ function settleBodyCluster(items, cfg, seedBase) {
           dist = 1;
         }
         const same = a.motifId === b.motifId;
-        const baseFactor = same ? 0.86 : 0.76;
+        const baseFactor = same ? 0.86 : 0.9;
         // On wide banner, encourage gentle horizontal spread when two berries sit side by side
         const horizRatio = Math.abs(dx) / dist;
         const target = (a.r + b.r) * baseFactor * (1 + (cfg.aspectSpreadX - 1) * 0.35 * horizRatio);
@@ -671,7 +967,8 @@ function anchorBackProps(weights, env, cfg, seedBase) {
   const iw = weights.ice || 0;
   if (iw > 0.35) {
     const baseMult = iw > 0.68 ? (cfg.surface === 'card' ? 1.1 : 1.04) : 0.88;
-    const mult = cfg.surface === 'stock' ? baseMult * 0.88 : baseMult;
+    // Back ice is atmosphere, not a subject: keep it well below hero size.
+    const mult = baseMult * (cfg.surface === 'stock' ? 0.7 : 0.75);
     const x = Math.min(cfg.maxRightX - 18, env.bMaxX - env.bw * 0.16) + slotJitter(seedBase, 'ice-b-x', 10);
     const y = Math.max(cfg.topPad + padY, env.bMinY + (cfg.surface === 'card' ? 0.04 : 0.18) * u) + slotJitter(seedBase, 'ice-b-y', 8);
     const ib = createItem('ice', x, y, u * MOTIFS.ice.physicalScale * organicScale(iw, mult), {
@@ -736,7 +1033,7 @@ function anchorFrontProps(weights, env, body, cfg, seedBase) {
         'ice',
         flX + slotJitter(seedBase, 'ice-fl-x', 6),
         flY + slotJitter(seedBase, 'ice-fl-y', 4),
-        u * MOTIFS.ice.physicalScale * organicScale(iw, 0.46),
+        u * MOTIFS.ice.physicalScale * organicScale(iw, 0.34),
         { rot: -36 + slotJitter(seedBase, 'ice-fl-r', 12), flipX: true, opacity: 0.95, z: 65 }
       )
     );
@@ -752,7 +1049,7 @@ function anchorFrontProps(weights, env, body, cfg, seedBase) {
           'ice',
           frX + slotJitter(seedBase, 'ice-fr-x', 6),
           frY + slotJitter(seedBase, 'ice-fr-y', 4),
-          u * MOTIFS.ice.physicalScale * organicScale(iw, 0.5),
+          u * MOTIFS.ice.physicalScale * organicScale(iw, 0.36),
           { rot: 48 + slotJitter(seedBase, 'ice-fr-r', 12), opacity: 0.96, z: 66 }
         )
       );
@@ -763,7 +1060,7 @@ function anchorFrontProps(weights, env, body, cfg, seedBase) {
           'ice',
           env.bx + 0.24 * u + slotJitter(seedBase, 'ice-fm-x', 8),
           gy - 0.02 * u + slotJitter(seedBase, 'ice-fm-y', 4),
-          u * MOTIFS.ice.physicalScale * organicScale(iw, 0.4),
+          u * MOTIFS.ice.physicalScale * organicScale(iw, 0.3),
           { rot: -16 + slotJitter(seedBase, 'ice-fm-r', 12), opacity: 0.95, z: 67 }
         )
       );
@@ -827,12 +1124,12 @@ function anchorFrontProps(weights, env, body, cfg, seedBase) {
   return items;
 }
 
-function buildLayeredScene(surface, weights, atmosphere, seedBase) {
+function buildLayeredScene(surface, weights, atmosphere, seedBase, hero = null) {
   const cfg = SURFACE_CONFIGS[surface];
   const u = cfg.baseUnit;
 
   // Stage 1 & 2: Spawn physically scaled fruit bodies and settle them per surface grammar
-  const body = spawnFruitBodies(weights, cfg, seedBase);
+  const body = spawnFruitBodies(weights, cfg, seedBase, hero);
   settleBodyCluster(body, cfg, seedBase);
   const env = envelopeOf(body, cfg);
 
@@ -947,7 +1244,8 @@ function layoutIcon(roles, weights, atmosphere) {
 
 export function computeRecipeScene(recipe, { surface = 'banner', seed, ingList = ingredients } = {}) {
   const spec = SURFACE_SPECS[surface] || SURFACE_SPECS.banner;
-  const { weights, cool } = extractMotifProfile(recipe, ingList);
+  const { weights: rawWeights, cool } = extractMotifProfile(recipe, ingList);
+  const { weights, hero } = curateComposition(rawWeights);
   const roles = resolveRoles(weights);
   const atmosphere = buildAtmosphere(weights, cool);
 
@@ -957,7 +1255,7 @@ export function computeRecipeScene(recipe, { surface = 'banner', seed, ingList =
   const layout =
     surface === 'icon'
       ? layoutIcon(roles, weights, atmosphere)
-      : buildLayeredScene(SURFACE_CONFIGS[surface] ? surface : 'banner', weights, atmosphere, seedBase);
+      : buildLayeredScene(SURFACE_CONFIGS[surface] ? surface : 'banner', weights, atmosphere, seedBase, hero);
 
   return {
     surface,
