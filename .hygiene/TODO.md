@@ -17,7 +17,7 @@
 All flavoured ingredients (ids 2-31) and all 21 presets now compose from the 22-motif kit. The base (0) and booster (1) have no flavour and stay on studio art or photos. Optional extra motifs, only if a flavour reads poorly without them:
 
 - Lemon peel curl, sugared violet candy, red grape cluster, golden cereal grain (for Cirkus Sweet), pink grapefruit (if Pinkman's citrus is grapefruit rather than lemon).
-- Decide whether the now-unused static `dist/art/recipe-preset-*.webp` fallbacks are retired (owner decision; they are kept for now).
+- The static `dist/art/recipe-preset-*.webp` originals are no longer shown (presets compose automatically, by owner choice) but are protected: kept in the repo and pinned by `PROTECTED_ORIGINAL_ART` in `check-calculator.mjs`.
 
 ## P2: Compositor Polish and Verification
 
