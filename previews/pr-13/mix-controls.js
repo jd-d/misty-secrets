@@ -1,9 +1,9 @@
-import { flavourArt, ingredients } from './data.js?v=5abf82b';
-import { StrengthEngine } from './strength-engine.js?v=5abf82b';
-import { calculate, fitParts, formatNicotine } from './calculator.js?v=5abf82b';
-import { mixSuggestions, rebalanceWithoutBooster } from './balance-engine.js?v=5abf82b';
-import { $, $$, artTag, currentCalculation, esc, hooks, ingredientLink, openModal, state, toast } from './state.js?v=5abf82b';
-import { previewBenchSuggestion } from './mixing-bench.js?v=5abf82b';
+import { flavourArt, ingredients } from './data.js?v=736afcc';
+import { StrengthEngine } from './strength-engine.js?v=736afcc';
+import { calculate, fitParts, formatNicotine } from './calculator.js?v=736afcc';
+import { mixSuggestions, rebalanceWithoutBooster } from './balance-engine.js?v=736afcc';
+import { $, $$, artTag, currentCalculation, esc, hooks, ingredientLink, openModal, state, toast } from './state.js?v=736afcc';
+import { previewBenchSuggestion } from './mixing-bench.js?v=736afcc';
 
 export function bindNicotineControls() {
   const applyTarget = (next) => {

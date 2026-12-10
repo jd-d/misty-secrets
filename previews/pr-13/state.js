@@ -1,5 +1,5 @@
-import { ingredients, recipeArtwork, SEED, weightPrecisions } from './data.js?v=5abf82b';
-import { calculate, defaultMixSettings, recipeBatchVolume, validBatchVolume } from './calculator.js?v=5abf82b';
+import { ingredients, recipeArtwork, SEED, weightPrecisions } from './data.js?v=736afcc';
+import { calculate, defaultMixSettings, recipeBatchVolume, validBatchVolume } from './calculator.js?v=736afcc';
 
 export const $ = (selector) => document.querySelector(selector);
 export const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -37,7 +37,8 @@ function loadWeightPrecision() {
 
 function loadStockArtMode() {
   try {
-    if (localStorage.getItem('ms-stock-art-mode') === 'flavour') return 'flavour';
+    const saved = localStorage.getItem('ms-stock-art-mode');
+    if (saved === 'flavour' || saved === 'studio') return saved;
   } catch {}
   return 'photo';
 }
@@ -62,7 +63,7 @@ export const state = {
   autoScale: false,
   stockFilter: 'all',
   stockArtMode: loadStockArtMode(),
-  stockArtOverrides: new Set(),
+  stockArtOverrides: new Map(),
   query: '',
   filter: 'all',
   sort: 'match',
