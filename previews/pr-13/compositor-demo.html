@@ -24,6 +24,11 @@
     .demo-slider{display:grid;gap:6px;font-size:13px}
     .demo-slider strong{display:flex;justify-content:space-between;font-weight:600}
     .demo-slider span{font:500 12px var(--mono);color:var(--muted)}
+    .demo-tools{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:14px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+    .demo-tools-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .demo-tools input[type=text]{min-width:220px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+    .demo-tools .select{min-width:200px}
+    #toolStatus{flex-basis:100%;min-height:1em}
     .demo-slider.is-dropped{opacity:.45}
     .demo-slider.is-dropped span::after{content:' · left out'}
     .demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
@@ -62,6 +67,24 @@
     </div>
 
     <section id="motifSliders" class="demo-sliders" aria-label="Live motif balance sliders"></section>
+
+    <section class="demo-tools" aria-label="Save and debug compositions">
+      <div class="demo-tools-group">
+        <input id="saveName" type="text" placeholder="Name this composition" aria-label="Composition name" maxlength="80">
+        <button id="saveComposition" class="primary" type="button">Save composition</button>
+      </div>
+      <div class="demo-tools-group">
+        <select id="savedSelect" class="select" aria-label="Saved compositions"></select>
+        <button id="loadSaved" class="secondary" type="button">Load</button>
+        <button id="deleteSaved" class="secondary" type="button">Delete</button>
+      </div>
+      <div class="demo-tools-group">
+        <button id="debugZip" class="secondary" type="button">Download debug zip ↓</button>
+        <button id="openSettings" class="secondary" type="button">Open settings…</button>
+        <input id="settingsFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <span id="toolStatus" class="micro" aria-live="polite"></span>
+    </section>
 
     <!-- 1. Full-bleed Mixing Bench Title Banner -->
     <section class="panel" aria-label="Banner preview">
@@ -134,6 +157,7 @@
     import { ingredients, SEED } from './data.js';
     import {
       canComposeIngredient,
+      computeRecipeScene,
       curateComposition,
       exportCompositeCanvas,
       extractMotifProfile,
@@ -170,6 +194,8 @@
 
     const transparentBox = document.getElementById('transparentSquare');
     let activeMode = 'preset-4';
+    // Name of a loaded saved composition; cleared when a preset or ingredient is picked.
+    let displayName = null;
 
     function currentRecipe() {
       const motifWeights = {};
@@ -184,7 +210,7 @@
       const seedRecipe = SEED.recipes.find((x) => x.id === activeMode);
       return {
         id: activeMode,
-        name: meta.name,
+        name: displayName || meta.name,
         profile: activeNames.length ? activeNames.join(', ') : 'No motifs selected',
         complexity: seedRecipe?.complexity || Math.max(1, Math.min(5, activeNames.length)),
         match: seedRecipe?.match ?? null,
@@ -249,6 +275,7 @@
 
     function loadPresetValues(id) {
       activeMode = id;
+      displayName = null;
       presetSelect.value = id;
       const seedRecipe = SEED.recipes.find((x) => x.id === id);
       let vals = {};
@@ -305,6 +332,264 @@
     document.getElementById('dlSquareWebp').onclick = () => triggerExport('square', 640, 640, 'image/webp', 'webp');
     document.getElementById('dlIconPng').onclick = () => triggerExport('icon', 128, 128, 'image/png', 'png');
 
+
+    // ---- Saved compositions (settings only, stored in this browser) ----
+    const SAVED_KEY = 'ms-compositor-compositions';
+    const SETTINGS_FORMAT = 'misty-secrets-composition-v1';
+    const savedSelect = document.getElementById('savedSelect');
+    const toolStatus = document.getElementById('toolStatus');
+    const setStatus = (msg) => { toolStatus.textContent = msg; };
+
+    function readSaved() {
+      try {
+        const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+        return Array.isArray(list) ? list.filter((x) => x && typeof x.name === 'string' && x.weights && typeof x.weights === 'object') : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeSaved(list) {
+      try {
+        localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function esc(str) {
+      return String(str).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    }
+
+    function renderSavedOptions(selectName) {
+      const list = readSaved().sort((a, b) => a.name.localeCompare(b.name));
+      savedSelect.innerHTML = list.length
+        ? list.map((x) => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')
+        : '<option value="">No saved compositions</option>';
+      savedSelect.disabled = !list.length;
+      document.getElementById('loadSaved').disabled = !list.length;
+      document.getElementById('deleteSaved').disabled = !list.length;
+      if (selectName) savedSelect.value = selectName;
+    }
+
+    function currentSettings() {
+      const recipe = currentRecipe();
+      const curated = curateComposition(recipe.motifWeights);
+      return {
+        format: SETTINGS_FORMAT,
+        name: recipe.name,
+        source: activeMode,
+        theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+        transparentSquare: transparentBox.checked,
+        seed: 'demo-live',
+        weights: Object.fromEntries(Object.entries(sliders).map(([k, el]) => [k, Number(el.value)])),
+        composition: {
+          hero: curated.hero,
+          support: curated.support,
+          keptWeights: Object.fromEntries(
+            Object.entries(curated.weights).filter(([, v]) => v > 0.015).map(([k, v]) => [k, Math.round(v * 100)])
+          )
+        }
+      };
+    }
+
+    function applySettings(settings) {
+      if (!settings || typeof settings.weights !== 'object' || settings.weights === null) throw new Error('No slider weights found');
+      for (const [k, el] of Object.entries(sliders)) {
+        const v = Number(settings.weights[k]);
+        el.value = String(Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 0);
+      }
+      activeMode = META[settings.source] ? settings.source : 'custom-demo';
+      presetSelect.value = activeMode;
+      displayName = typeof settings.name === 'string' && settings.name.trim() ? settings.name.trim().slice(0, 80) : null;
+      if (settings.theme === 'dark' || settings.theme === 'light') document.documentElement.dataset.theme = settings.theme;
+      transparentBox.checked = settings.transparentSquare === true;
+      renderAll();
+    }
+
+    document.getElementById('saveComposition').onclick = () => {
+      const nameInput = document.getElementById('saveName');
+      const name = (nameInput.value.trim() || currentRecipe().name).slice(0, 80);
+      const list = readSaved();
+      const existing = list.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (existing >= 0 && !confirm(`Replace the saved composition "${name}"?`)) return;
+      const entry = { ...currentSettings(), name, savedAt: new Date().toISOString() };
+      if (existing >= 0) list[existing] = entry;
+      else list.push(entry);
+      if (!writeSaved(list)) {
+        setStatus('Could not save: browser storage is unavailable or full.');
+        return;
+      }
+      displayName = name;
+      nameInput.value = '';
+      renderSavedOptions(name);
+      renderAll();
+      setStatus(`Saved "${name}" in this browser.`);
+    };
+
+    document.getElementById('loadSaved').onclick = () => {
+      const entry = readSaved().find((x) => x.name === savedSelect.value);
+      if (!entry) return;
+      applySettings(entry);
+      setStatus(`Loaded "${entry.name}".`);
+    };
+
+    document.getElementById('deleteSaved').onclick = () => {
+      const name = savedSelect.value;
+      if (!name || !confirm(`Delete the saved composition "${name}"?`)) return;
+      writeSaved(readSaved().filter((x) => x.name !== name));
+      renderSavedOptions();
+      setStatus(`Deleted "${name}".`);
+    };
+
+    // ---- Open a settings.json (e.g. from a debug zip) ----
+    const settingsFile = document.getElementById('settingsFile');
+    document.getElementById('openSettings').onclick = () => settingsFile.click();
+    settingsFile.onchange = async () => {
+      const file = settingsFile.files[0];
+      settingsFile.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 200000) throw new Error('File too large');
+        const data = JSON.parse(await file.text());
+        if (data.format !== SETTINGS_FORMAT) throw new Error('Not a composition settings file');
+        applySettings(data);
+        setStatus(`Opened settings for "${currentRecipe().name}".`);
+      } catch (err) {
+        setStatus(`Could not open that file: ${err.message}.`);
+      }
+    };
+
+    // ---- Debug zip: settings + every surface as PNG, SVG and computed scene JSON ----
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    // Minimal store-only (uncompressed) ZIP writer; PNGs are already compressed.
+    function makeZip(files) {
+      const enc = new TextEncoder();
+      const now = new Date();
+      const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+      const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+      for (const f of files) {
+        const name = enc.encode(f.name);
+        const data = f.data;
+        const crc = crc32(data);
+        const lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true);
+        lh.setUint16(4, 20, true);
+        lh.setUint16(6, 0x0800, true);
+        lh.setUint16(10, dosTime, true);
+        lh.setUint16(12, dosDate, true);
+        lh.setUint32(14, crc, true);
+        lh.setUint32(18, data.length, true);
+        lh.setUint32(22, data.length, true);
+        lh.setUint16(26, name.length, true);
+        parts.push(new Uint8Array(lh.buffer), name, data);
+        const ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true);
+        ch.setUint16(4, 20, true);
+        ch.setUint16(6, 20, true);
+        ch.setUint16(8, 0x0800, true);
+        ch.setUint16(12, dosTime, true);
+        ch.setUint16(14, dosDate, true);
+        ch.setUint32(16, crc, true);
+        ch.setUint32(20, data.length, true);
+        ch.setUint32(24, data.length, true);
+        ch.setUint16(28, name.length, true);
+        ch.setUint32(42, offset, true);
+        central.push(new Uint8Array(ch.buffer), name);
+        offset += 30 + name.length + data.length;
+      }
+      const cdSize = central.reduce((sum, c) => sum + c.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, cdSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+    }
+
+    const DEBUG_SURFACES = [
+      ['banner', 1040, 280],
+      ['stock', 640, 420],
+      ['card', 480, 560],
+      ['square', 640, 640],
+      ['icon', 128, 128]
+    ];
+
+    const DEBUG_README = `Misty Secrets compositor debug export
+
+settings.json     Slider weights (0-100), source preset/ingredient, theme, and what the
+                  composition budget kept (hero, supports, kept weights). Reopen it with
+                  "Open settings..." on compositor-demo.html to restore this composition.
+images/*.png      Each surface rendered at full size with the theme in settings.json.
+scenes/*.json     The computed scene per surface: every motif item with position, size,
+                  rotation and z-order, plus shadows, glows and droplets.
+svg/*.svg         The live SVG markup. Sprite paths are relative to dist/ (art/motifs/...),
+                  so these render only when placed next to the site files.
+`;
+
+    document.getElementById('debugZip').onclick = async () => {
+      const btn = document.getElementById('debugZip');
+      btn.disabled = true;
+      setStatus('Building debug zip…');
+      try {
+        const recipe = currentRecipe();
+        const settings = { ...currentSettings(), exportedAt: new Date().toISOString() };
+        const enc = new TextEncoder();
+        const json = (obj) => enc.encode(JSON.stringify(obj, null, 2) + '\n');
+        const files = [
+          { name: 'README.txt', data: enc.encode(DEBUG_README) },
+          { name: 'settings.json', data: json(settings) }
+        ];
+        for (const [surface, width, height] of DEBUG_SURFACES) {
+          files.push({ name: `scenes/${surface}.json`, data: json(computeRecipeScene(recipe, { surface, seed: 'demo-live' })) });
+          files.push({ name: `svg/${surface}.svg`, data: enc.encode(renderCompositeSVG(recipe, { seed: 'demo-live', surface })) });
+          const { blob } = await exportCompositeCanvas(recipe, {
+            surface,
+            width,
+            height,
+            theme: settings.theme,
+            seed: 'demo-live',
+            transparent: settings.transparentSquare && surface === 'square',
+            mimeType: 'image/png'
+          });
+          files.push({ name: `images/${surface}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        const slug = recipe.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'composition';
+        const stamp = settings.exportedAt.replace(/[:.]/g, '-').slice(0, 19);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(makeZip(files));
+        a.download = `composition-${slug}-${stamp}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        setStatus(`Downloaded ${a.download} (${files.length} files).`);
+      } catch (err) {
+        setStatus(`Debug zip failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    renderSavedOptions();
     loadPresetValues('preset-4');
   </script>
 </body>

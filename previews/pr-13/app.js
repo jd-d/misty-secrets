@@ -7,8 +7,8 @@ import {
   palette,
   SEED,
   weightPrecisions
-} from './data.js?v=e17c00c';
-import { StrengthEngine } from './strength-engine.js?v=e17c00c';
+} from './data.js?v=44ede50';
+import { StrengthEngine } from './strength-engine.js?v=44ede50';
 import {
   autoScaleParts,
   balanceInputs,
@@ -27,8 +27,8 @@ import {
   validateBackup,
   variationName,
   weightTargetInfo
-} from './calculator.js?v=e17c00c';
-import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js?v=e17c00c';
+} from './calculator.js?v=44ede50';
+import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js?v=44ede50';
 import {
   $,
   $$,
@@ -50,15 +50,15 @@ import {
   state,
   toast,
   uid
-} from './state.js?v=e17c00c';
+} from './state.js?v=44ede50';
 import {
   bindStrengthOptions,
   renderStrengthSummary,
   strengthListingMarkup,
   strengthOptions,
   strengthProposal
-} from './strength-ui.js?v=e17c00c';
-import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js?v=e17c00c';
+} from './strength-ui.js?v=44ede50';
+import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js?v=44ede50';
 import {
   addBenchIngredient,
   benchUsesMl,
@@ -71,10 +71,10 @@ import {
   scaleCurrentMixTo,
   setBenchIngredientLock,
   syncBenchAmounts
-} from './mixing-bench.js?v=e17c00c';
-import { roundToScale } from './scale-rounding.js?v=e17c00c';
-import { renderFlavourProfile } from './flavour-profile.js?v=e17c00c';
-import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js?v=e17c00c';
+} from './mixing-bench.js?v=44ede50';
+import { roundToScale } from './scale-rounding.js?v=44ede50';
+import { renderFlavourProfile } from './flavour-profile.js?v=44ede50';
+import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js?v=44ede50';
 
 function fit() {
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
