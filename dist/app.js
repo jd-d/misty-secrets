@@ -1406,45 +1406,55 @@ const STOCK_FILTERS = [
   ['base', 'Base & booster', (i) => i.id < 2]
 ];
 
-function ingredientFlavourArtKind(id) {
-  if (ingredientIllustration[id]) return 'illustration';
-  if (canComposeIngredient(id)) return 'composite';
-  return null;
+const STOCK_ART_LABELS = { studio: 'Studio', composite: 'Flavour', photo: 'Bottle' };
+
+// Art kinds a card can show, in flip order: studio illustration, composed motif art, product photo.
+function stockArtKinds(id) {
+  const kinds = [];
+  if (ingredientIllustration[id]) kinds.push('studio');
+  if (canComposeIngredient(id)) kinds.push('composite');
+  kinds.push('photo');
+  return kinds;
 }
 
-function stockShowsFlavourArt(id) {
-  if (!ingredientFlavourArtKind(id)) return false;
-  const base = state.stockArtMode === 'flavour';
-  return state.stockArtOverrides.has(id) ? !base : base;
+// Mode defaults: Studio art = studio > composed > photo; Flavour art = composed > photo.
+function stockModeArtKind(id) {
+  const kinds = stockArtKinds(id);
+  if (state.stockArtMode === 'studio') return kinds[0];
+  if (state.stockArtMode === 'flavour') return kinds.includes('composite') ? 'composite' : 'photo';
+  return 'photo';
+}
+
+function stockShownArtKind(id) {
+  const override = state.stockArtOverrides.get(id);
+  return override && stockArtKinds(id).includes(override) ? override : stockModeArtKind(id);
 }
 
 function stockMediaMarkup(i) {
-  const kind = ingredientFlavourArtKind(i.id);
-  const showFlavour = stockShowsFlavourArt(i.id);
+  const kinds = stockArtKinds(i.id);
+  const shown = stockShownArtKind(i.id);
   let art = '';
   let badge = '';
   let toggle = '';
 
-  if (showFlavour) {
-    if (kind === 'illustration') {
-      art = artTag(ingredientIllustration[i.id], 'stock-art flavour-art', 'Flavour illustration for ' + i.name);
-    } else {
-      art = renderIngredientCompositeSVG(i.id, {
-        className: 'stock-art composed-stock-art',
-        ariaLabel: 'Composed flavour artwork for ' + i.name
-      });
-      badge = '<span class="stock-art-tag">Composed</span>';
-    }
-    toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" aria-pressed="true" title="Switch to product photo" aria-label="Show product photo for ${esc(i.name)}">Bottle</button>`;
+  if (shown === 'studio') {
+    art = artTag(ingredientIllustration[i.id], 'stock-art flavour-art', 'Studio flavour illustration for ' + i.name);
+  } else if (shown === 'composite') {
+    art = renderIngredientCompositeSVG(i.id, {
+      className: 'stock-art composed-stock-art',
+      ariaLabel: 'Composed flavour artwork for ' + i.name
+    });
+    badge = '<span class="stock-art-tag">Composed</span>';
   } else {
     art = artTag(flavourArt[i.id], i.photoArt ? 'stock-art bottle-art' : 'stock-art', 'Product photo of ' + i.name);
-    if (kind) {
-      toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" aria-pressed="false" title="Switch to flavour artwork" aria-label="Show flavour artwork for ${esc(i.name)}">Flavour</button>`;
-    } else if (state.stockArtMode === 'flavour') {
-      badge = '<span class="stock-art-note">Photo only</span>';
-    }
+    if (state.stockArtMode !== 'photo' && kinds.length === 1) badge = '<span class="stock-art-note">Photo only</span>';
   }
-  return `<div class="stock-media" data-stock-media="${i.id}">${art}${badge}${toggle}</div>`;
+  if (kinds.length > 1) {
+    const next = kinds[(kinds.indexOf(shown) + 1) % kinds.length];
+    const nextText = { studio: 'studio illustration', composite: 'composed flavour artwork', photo: 'product photo' }[next];
+    toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" data-next-kind="${next}" title="Switch to ${nextText}" aria-label="Show ${nextText} for ${esc(i.name)}">${STOCK_ART_LABELS[next]}</button>`;
+  }
+  return `<div class="stock-media" data-stock-media="${i.id}" data-art-kind="${shown}">${art}${badge}${toggle}</div>`;
 }
 
 function bindStockArtFlip(root) {
@@ -1453,10 +1463,11 @@ function bindStockArtFlip(root) {
       const id = Number(btn.dataset.stockArtFlip);
       const item = ingredients[id];
       if (!item) return;
-      if (state.stockArtOverrides.has(id)) {
+      const next = btn.dataset.nextKind;
+      if (!stockArtKinds(id).includes(next) || next === stockModeArtKind(id)) {
         state.stockArtOverrides.delete(id);
       } else {
-        state.stockArtOverrides.add(id);
+        state.stockArtOverrides.set(id, next);
       }
       const media = document.querySelector(`[data-stock-media="${id}"]`);
       if (media) {
@@ -1518,7 +1529,8 @@ function renderStockGrid() {
 }
 
 function renderStock() {
-  const flavourArtCount = ingredients.filter((i) => ingredientFlavourArtKind(i.id)).length;
+  const flavourArtCount = ingredients.filter((i) => canComposeIngredient(i.id)).length;
+  const studioArtCount = ingredients.filter((i) => stockArtKinds(i.id).length > 1).length;
   $('#main').innerHTML = `<div class="page-head">
       <div class="eyebrow"><span class="eyebrow-rule"></span>Your flavour cabinet</div>
       <h1>A collection of possibilities.</h1>
@@ -1536,6 +1548,7 @@ function renderStock() {
       <div class="stock-art-switch" role="group" aria-label="Ingredient artwork view">
         <button type="button" class="${state.stockArtMode === 'photo' ? 'active' : ''}" data-stock-art-mode="photo" aria-pressed="${state.stockArtMode === 'photo'}">Product photos</button>
         <button type="button" class="${state.stockArtMode === 'flavour' ? 'active' : ''}" data-stock-art-mode="flavour" aria-pressed="${state.stockArtMode === 'flavour'}">Flavour art <span>${flavourArtCount}/${ingredients.length}</span></button>
+        <button type="button" class="${state.stockArtMode === 'studio' ? 'active' : ''}" data-stock-art-mode="studio" aria-pressed="${state.stockArtMode === 'studio'}" title="Studio illustrations, falling back to composed art, then product photos">Studio art <span>${studioArtCount}/${ingredients.length}</span></button>
       </div>
     </div>
     <div id="stockGrid" class="stock-grid"></div>
@@ -1555,7 +1568,7 @@ function renderStock() {
   });
   $$('[data-stock-art-mode]').forEach((btn) => {
     btn.onclick = () => {
-      state.stockArtMode = btn.dataset.stockArtMode === 'flavour' ? 'flavour' : 'photo';
+      state.stockArtMode = ['flavour', 'studio'].includes(btn.dataset.stockArtMode) ? btn.dataset.stockArtMode : 'photo';
       state.stockArtOverrides.clear();
       try {
         localStorage.setItem('ms-stock-art-mode', state.stockArtMode);

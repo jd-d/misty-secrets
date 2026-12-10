@@ -28,7 +28,11 @@
 
 ### Ingredients Artwork Switch (`dist/app.js`, `dist/data.js`, `dist/state.js`)
 
-- Ingredients (`#stock`) support switching globally (persisted via `ms-stock-art-mode`) or per card between actual bottle photos (`flavourArt` → `dist/art/ingredient-*.webp`) and flavour artwork: backed-up studio illustrations (`ingredientIllustration` → `dist/art/flavour/*.webp`) plus live single-ingredient motif compositions (`canComposeIngredient()` → `renderIngredientCompositeSVG()`). Ingredients without flavour artwork yet stay on their product photos cleanly.
+- Ingredients (`#stock`) offer three global modes, persisted via `localStorage` key `ms-stock-art-mode` (`photo` | `flavour` | `studio`):
+  - **Product photos** (`photo`): bottle photos (`flavourArt` → `dist/art/ingredient-*.webp`).
+  - **Flavour art** (`flavour`): live motif composition (`canComposeIngredient()` → `renderIngredientCompositeSVG()`), else product photo.
+  - **Studio art** (`studio`): original hand-finished studio illustrations (`ingredientIllustration` → `dist/art/flavour/*.webp`), else live composition, else product photo. This keeps the prettier pre-compositor illustrations available while the motif kit is incomplete.
+- The per-card flip button cycles through every art kind that card has, in the order studio → composed → photo, labelled with the next kind. Overrides live in `state.stockArtOverrides` (`Map` of ingredient id → kind) and are cleared when the global mode changes. Logic: `stockArtKinds()`, `stockModeArtKind()`, `stockShownArtKind()` in `dist/app.js`.
 
 ## 2026-12-09 — Local-only motif sources (`_local/`)
 

@@ -6,7 +6,7 @@
   - Built 7-motif alpha-matted RGBA WebP kit in `dist/art/motifs/` (`blackcurrant`, `raspberry`, `strawberry`, `blueberry`, `mint`, `star-anise`, `ice`) via `scripts/extract-motifs.py` from lossless PNG sources in `_local/motif-raw/`.
   - Implemented locked real-world `physicalScale`, weight-driven clustering, stateless per-slot jitter, 48-step anisotropic force compaction, envelope-anchored props, and four format-native grammars (`banner`, `card`, `square`, `icon`) plus `<canvas>` PNG/WebP export.
   - Integrated live compositor artwork across Mixing Lab headers (`.panel-header.has-banner`), Recipes grid cards (`recipeVisual()`), Tasting Journal icons (`renderJournal()`), and covered Ingredients cards (`renderIngredientCompositeSVG()` on `surface: 'stock'`) in `dist/app.js` and `dist/style.css`.
-  - Added Ingredients view Product-photos vs. Flavour-art switcher (global segmented switch + per-card corner flip) backed by `dist/art/flavour/` studio illustrations (`ingredientIllustration`) and live motif compositions (`canComposeIngredient()`).
+  - Added Ingredients view Product photos / Flavour art / Studio art switcher (global segmented switch + per-card flip cycling all available art) backed by `dist/art/flavour/` studio illustrations (`ingredientIllustration`) and live motif compositions (`canComposeIngredient()`).
   - Added interactive preview workbench (`dist/compositor-demo.html`) and local static server (`scripts/serve-dist.mjs`).
 
 ## P1: Complete the Flavour Motif Library

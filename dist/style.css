@@ -602,7 +602,7 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;f
   .settle-track{grid-template-columns:1fr}
   .stock-art{height:200px}
   .stock-art-switch{width:100%}
-  .stock-art-switch button{flex:1;justify-content:center}
+  .stock-art-switch button{flex:1;justify-content:center;min-width:0;padding:6px 6px;gap:4px}
   .footer-inner{flex-direction:column;align-items:flex-start}
   .footer-note{display:none}
   dialog{padding:26px 20px;border-radius:var(--r-lg)}
