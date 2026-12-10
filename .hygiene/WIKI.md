@@ -61,3 +61,10 @@
 - Ice is atmosphere, not a subject: the back shard is 0.75× (0.7× on `stock`) and front chips are about a third of hero size.
 - Settling: different motifs repel at 0.9× of combined radius (same motif 0.86×) so supports peek out beside the hero. The `stock` surface uses `baseUnit` 268, `kx` 0.08, `upBiasScale` 0.5 and `aspectSpreadX` 1.45 so clusters spread sideways instead of off the top edge.
 - `dist/compositor-demo.html` builds its sliders from `MOTIFS`, lists every preset and composable ingredient, and dims any slider the budget leaves out.
+
+## 2026-12-10 — Compositor demo save and debug tools; protected original art
+
+- **Protected original art:** `PROTECTED_ORIGINAL_ART` in `check-calculator.mjs` pins the 11 `recipe-preset-*.webp` originals and 18 `flavour/*.webp` studio illustrations. Deleting a file or removing its `recipeArtwork` / `ingredientIllustration` mapping fails `npm test` (and CI). Presets now compose automatically by owner choice; the originals stay as protected assets.
+- **Save composition (demo):** settings only, in `localStorage` key `ms-compositor-compositions` (array of `misty-secrets-composition-v1` objects keyed by case-insensitive name; saving an existing name asks before replacing).
+- **Debug zip (demo):** built in the browser by a small store-only ZIP writer in `dist/compositor-demo.html` (no dependency; PNGs are already compressed). Contents: `README.txt`, `settings.json` (slider weights 0-100, source, theme, composition-budget hero/support/kept weights), and per surface `images/<surface>.png` (full size), `svg/<surface>.svg` (sprite paths relative to `dist/`), `scenes/<surface>.json` (`computeRecipeScene()` output).
+- **Open settings…** accepts a `settings.json` with `format: "misty-secrets-composition-v1"` and restores sliders, name, theme and transparency.

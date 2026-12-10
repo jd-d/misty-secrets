@@ -40,6 +40,8 @@ Instead of generating a custom AI image for every new recipe, Misty Secrets comp
 
 - **Main site integration:** `dist/app.js` renders format-native compositions for covered recipes across the Mixing Lab title banner (`surface: 'banner'`), Recipes grid cards (`surface: 'card'`), Tasting Journal entries (`surface: 'icon'`), and covered single-bottle Ingredients cards (`surface: 'stock'`). Static `dist/art/recipe-preset-*.webp` images act as fallbacks for presets whose flavour motifs are not yet in `dist/art/motifs/`, while the Ingredients view offers three modes (Product photos, Flavour art for live compositions, and Studio art for the original `dist/art/flavour/*.webp` illustrations), each falling back to the next available image, plus a per-card flip that cycles through every image a card has.
 - **Multi-surface preview workbench:** Open `/compositor-demo.html` while running `node scripts/serve-dist.mjs` to test all five surfaces (`banner`, `stock`, `card`, `square`, `icon`), inspect Light/Dark themes, and export standalone PNG/WebP images.
+  - **Save composition** stores named slider settings (not images) in this browser's `localStorage` (`ms-compositor-compositions`).
+  - **Download debug zip** exports `settings.json`, a PNG, SVG and computed scene JSON for every surface, and a README. **Open settings…** reopens a `settings.json` from such a zip.
 - **Governance:** See `.hygiene/AGENTS.md`, `.hygiene/TODO.md`, and `.hygiene/WIKI.md` for the standing motif creation spec and remaining motif roadmap.
 
 ## Browser data
