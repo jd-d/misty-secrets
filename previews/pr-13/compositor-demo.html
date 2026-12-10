@@ -24,6 +24,8 @@
     .demo-slider{display:grid;gap:6px;font-size:13px}
     .demo-slider strong{display:flex;justify-content:space-between;font-weight:600}
     .demo-slider span{font:500 12px var(--mono);color:var(--muted)}
+    .demo-slider.is-dropped{opacity:.45}
+    .demo-slider.is-dropped span::after{content:' · left out'}
     .demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
     .demo-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;display:grid;gap:14px}
     .demo-box .stock-card{box-shadow:none}
@@ -49,53 +51,17 @@
   <main class="demo-wrap">
     <div class="demo-bar">
       <div>
-        <span class="eyebrow">7-Motif Photorealistic Compositor</span>
+        <span class="eyebrow">Photorealistic Motif Compositor</span>
         <h1>Multi-Surface Recipe Art Lab</h1>
       </div>
       <div class="demo-controls">
-        <select id="presetSelect" class="select" aria-label="Choose recipe preset">
-          <option value="preset-4">Red Berry Ice (preset-4)</option>
-          <option value="preset-9">Deep Cassis Astaire (preset-9)</option>
-          <option value="preset-13">Heisenberg Blackcurrant Ice (preset-13)</option>
-          <option value="ing-20">Vampire Vape Heisenberg (single bottle)</option>
-          <option value="pure-strawberry">Pure Strawberry Only</option>
-          <option value="custom-demo">Custom Lab Mix</option>
-        </select>
+        <select id="presetSelect" class="select" aria-label="Choose recipe preset or ingredient"></select>
         <button id="themeToggle" class="secondary" type="button">Toggle Light / Dark</button>
         <a href="index.html" class="mini-button">← Open Mixing Lab</a>
       </div>
     </div>
 
-    <section class="demo-sliders" aria-label="Live motif balance sliders">
-      <label class="demo-slider">
-        <strong>Blackcurrant <span id="val-blackcurrant">0%</span></strong>
-        <input id="sl-blackcurrant" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Strawberry <span id="val-strawberry">0%</span></strong>
-        <input id="sl-strawberry" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Raspberry <span id="val-raspberry">0%</span></strong>
-        <input id="sl-raspberry" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Blueberry <span id="val-blueberry">0%</span></strong>
-        <input id="sl-blueberry" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Mint Leaves <span id="val-mint">0%</span></strong>
-        <input id="sl-mint" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Star Anise <span id="val-star-anise">0%</span></strong>
-        <input id="sl-star-anise" type="range" min="0" max="100" step="1" value="0">
-      </label>
-      <label class="demo-slider">
-        <strong>Ice &amp; Dew <span id="val-ice">0%</span></strong>
-        <input id="sl-ice" type="range" min="0" max="100" step="1" value="0">
-      </label>
-    </section>
+    <section id="motifSliders" class="demo-sliders" aria-label="Live motif balance sliders"></section>
 
     <!-- 1. Full-bleed Mixing Bench Title Banner -->
     <section class="panel" aria-label="Banner preview">
@@ -165,69 +131,43 @@
   </main>
 
   <script type="module">
-    import { SEED } from './data.js';
-    import { exportCompositeCanvas, extractMotifProfile, renderCompositeSVG } from './recipe-compositor.js';
+    import { ingredients, SEED } from './data.js';
+    import {
+      canComposeIngredient,
+      curateComposition,
+      exportCompositeCanvas,
+      extractMotifProfile,
+      INGREDIENT_MOTIFS,
+      MOTIFS,
+      renderCompositeSVG
+    } from './recipe-compositor.js';
 
-    const MOTIF_LABELS = {
-      blackcurrant: 'Blackcurrant',
-      strawberry: 'Strawberry',
-      raspberry: 'Raspberry',
-      blueberry: 'Blueberry',
-      mint: 'Mint',
-      'star-anise': 'Star anise',
-      ice: 'Ice'
-    };
+    const CUSTOM_DEMO = { blackcurrant: 65, strawberry: 55, raspberry: 50, blueberry: 35, mint: 45, 'star-anise': 40, ice: 60 };
 
-    const STATIC_PRESETS = {
-      'ing-20': {
-        blackcurrant: 0,
-        strawberry: 0,
-        raspberry: 0,
-        blueberry: 100,
-        mint: 65,
-        'star-anise': 75,
-        ice: 90
-      },
-      'pure-strawberry': {
-        blackcurrant: 0,
-        strawberry: 75,
-        raspberry: 0,
-        blueberry: 0,
-        mint: 0,
-        'star-anise': 0,
-        ice: 0
-      },
-      'custom-demo': {
-        blackcurrant: 65,
-        strawberry: 55,
-        raspberry: 50,
-        blueberry: 35,
-        mint: 45,
-        'star-anise': 40,
-        ice: 60
-      }
-    };
-
-    const META = {
-      'preset-4': { name: 'Red Berry Ice' },
-      'preset-9': { name: 'Deep Cassis Astaire' },
-      'preset-13': { name: 'Heisenberg Blackcurrant Ice' },
-      'ing-20': { name: 'Vampire Vape Heisenberg 6mg' },
-      'pure-strawberry': { name: 'Pure Strawberry Only' },
-      'custom-demo': { name: 'Custom Lab Mix' }
-    };
-
-    const sliders = {
-      blackcurrant: document.getElementById('sl-blackcurrant'),
-      strawberry: document.getElementById('sl-strawberry'),
-      raspberry: document.getElementById('sl-raspberry'),
-      blueberry: document.getElementById('sl-blueberry'),
-      mint: document.getElementById('sl-mint'),
-      'star-anise': document.getElementById('sl-star-anise'),
-      ice: document.getElementById('sl-ice')
-    };
+    // Sliders are generated from MOTIFS so every motif in the kit is testable here.
+    const sliderHost = document.getElementById('motifSliders');
+    sliderHost.innerHTML = Object.values(MOTIFS)
+      .map(
+        (m) => `<label class="demo-slider" data-motif="${m.id}">
+        <strong>${m.label} <span id="val-${m.id}">0%</span></strong>
+        <input id="sl-${m.id}" type="range" min="0" max="100" step="1" value="0">
+      </label>`
+      )
+      .join('');
+    const sliders = Object.fromEntries(Object.keys(MOTIFS).map((id) => [id, document.getElementById(`sl-${id}`)]));
 
     const presetSelect = document.getElementById('presetSelect');
+    const META = { 'custom-demo': { name: 'Custom Lab Mix' } };
+    const groups = [
+      ['Preset recipes', SEED.recipes.map((r) => [r.id, r.name])],
+      ['Single ingredients', ingredients.filter((i) => canComposeIngredient(i.id)).map((i) => [`ing-${i.id}`, i.name])],
+      ['Custom', [['custom-demo', 'Custom Lab Mix']]]
+    ];
+    presetSelect.innerHTML = groups
+      .map(([label, items]) => `<optgroup label="${label}">${items.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</optgroup>`)
+      .join('');
+    for (const [, items] of groups) for (const [id, name] of items) META[id] = { name };
+
     const transparentBox = document.getElementById('transparentSquare');
     let activeMode = 'preset-4';
 
@@ -237,7 +177,7 @@
       for (const [k, el] of Object.entries(sliders)) {
         const pct = Number(el.value);
         motifWeights[k] = pct / 100;
-        if (pct > 1.5) activeNames.push(MOTIF_LABELS[k]);
+        if (pct > 1.5) activeNames.push(MOTIFS[k].label);
       }
 
       const meta = META[activeMode] || META['custom-demo'];
@@ -253,15 +193,18 @@
       };
     }
 
-    function syncLabels() {
+    function syncLabels(recipe) {
+      const { weights } = curateComposition(recipe.motifWeights);
       for (const [k, el] of Object.entries(sliders)) {
         document.getElementById(`val-${k}`).textContent = `${el.value}%`;
+        const dropped = Number(el.value) > 1.5 && !(weights[k] > 0.015);
+        el.closest('.demo-slider').classList.toggle('is-dropped', dropped);
       }
     }
 
     function renderAll() {
-      syncLabels();
       const recipe = currentRecipe();
+      syncLabels(recipe);
       const opts = { seed: 'demo-live', ariaLabel: recipe.profile };
 
       document.getElementById('bannerHost').innerHTML = `
@@ -306,13 +249,17 @@
 
     function loadPresetValues(id) {
       activeMode = id;
+      presetSelect.value = id;
       const seedRecipe = SEED.recipes.find((x) => x.id === id);
-      let vals;
+      let vals = {};
       if (seedRecipe) {
         const { weights } = extractMotifProfile(seedRecipe);
         vals = Object.fromEntries(Object.keys(sliders).map((k) => [k, Math.round((weights[k] || 0) * 100)]));
+      } else if (id.startsWith('ing-')) {
+        const map = INGREDIENT_MOTIFS[Number(id.slice(4))] || {};
+        vals = Object.fromEntries(Object.keys(sliders).map((k) => [k, Math.round((map[k] || 0) * 100)]));
       } else {
-        vals = STATIC_PRESETS[id] || STATIC_PRESETS['custom-demo'];
+        vals = Object.fromEntries(Object.keys(sliders).map((k) => [k, CUSTOM_DEMO[k] || 0]));
       }
       for (const [k, v] of Object.entries(vals)) sliders[k].value = String(v);
       renderAll();

@@ -1,6 +1,6 @@
-import { flavourAxes, flavourTraits, ingredients } from './data.js?v=736afcc';
-import { calculate } from './calculator.js?v=736afcc';
-import { benchEpsilon } from './bench-engine.js?v=736afcc';
+import { flavourAxes, flavourTraits, ingredients } from './data.js?v=e17c00c';
+import { calculate } from './calculator.js?v=e17c00c';
+import { benchEpsilon } from './bench-engine.js?v=e17c00c';
 
 export function availableFlavourAxes(amounts) {
   const traits = amounts.flatMap((p) => Object.keys(flavourTraits(p.id)));
