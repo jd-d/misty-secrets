@@ -1,7 +1,7 @@
 // Flavour twins: a brand's premixed liquid and its own aroma concentrate that should taste (roughly) the same.
 // Links are curated offline via the `flavourTwin` key in data.js. Pure functions, no DOM.
-import { ingredients } from './data.js?v=b04e541';
-import { fitParts } from './calculator.js?v=b04e541';
+import { ingredients } from './data.js?v=764dd90';
+import { fitParts } from './calculator.js?v=764dd90';
 
 export function isConcentrate(i) {
   return /concentrate/i.test(i?.type || '');

@@ -7,8 +7,8 @@ import {
   palette,
   SEED,
   weightPrecisions
-} from './data.js?v=b04e541';
-import { StrengthEngine } from './strength-engine.js?v=b04e541';
+} from './data.js?v=764dd90';
+import { StrengthEngine } from './strength-engine.js?v=764dd90';
 import {
   autoScaleParts,
   balanceInputs,
@@ -27,8 +27,8 @@ import {
   validateBackup,
   variationName,
   weightTargetInfo
-} from './calculator.js?v=b04e541';
-import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js?v=b04e541';
+} from './calculator.js?v=764dd90';
+import { balanceRole, proposeBalance, tasteCeiling } from './balance-engine.js?v=764dd90';
 import {
   $,
   $$,
@@ -50,15 +50,15 @@ import {
   state,
   toast,
   uid
-} from './state.js?v=b04e541';
+} from './state.js?v=764dd90';
 import {
   bindStrengthOptions,
   renderStrengthSummary,
   strengthListingMarkup,
   strengthOptions,
   strengthProposal
-} from './strength-ui.js?v=b04e541';
-import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js?v=b04e541';
+} from './strength-ui.js?v=764dd90';
+import { bindNicotineControls, chooseSuggestion, renderNicotineControls } from './mix-controls.js?v=764dd90';
 import {
   addBenchIngredient,
   benchUsesMl,
@@ -71,11 +71,11 @@ import {
   scaleCurrentMixTo,
   setBenchIngredientLock,
   syncBenchAmounts
-} from './mixing-bench.js?v=b04e541';
-import { roundToScale } from './scale-rounding.js?v=b04e541';
-import { renderFlavourProfile } from './flavour-profile.js?v=b04e541';
-import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-twin.js?v=b04e541';
-import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js?v=b04e541';
+} from './mixing-bench.js?v=764dd90';
+import { roundToScale } from './scale-rounding.js?v=764dd90';
+import { renderFlavourProfile } from './flavour-profile.js?v=764dd90';
+import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-twin.js?v=764dd90';
+import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js?v=764dd90';
 
 function fit() {
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);

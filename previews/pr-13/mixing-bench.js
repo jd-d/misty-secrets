@@ -1,9 +1,9 @@
-import { batchSizes, ingredients, palette } from './data.js?v=b04e541';
-import { StrengthEngine } from './strength-engine.js?v=b04e541';
-import { balanceInputs, benchNumber, fitParts, formatNicotine, tasteReference } from './calculator.js?v=b04e541';
-import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flexibleIngredientMl } from './bench-engine.js?v=b04e541';
-import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js?v=b04e541';
-import { keepCharacterBottle } from './flavour-profile.js?v=b04e541';
+import { batchSizes, ingredients, palette } from './data.js?v=764dd90';
+import { StrengthEngine } from './strength-engine.js?v=764dd90';
+import { balanceInputs, benchNumber, fitParts, formatNicotine, tasteReference } from './calculator.js?v=764dd90';
+import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flexibleIngredientMl } from './bench-engine.js?v=764dd90';
+import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js?v=764dd90';
+import { keepCharacterBottle } from './flavour-profile.js?v=764dd90';
 
 export function captureBench(result = currentCalculation()) {
   return captureBenchState(state.parts, state.target, state.volume, state.mixSettings, result);
