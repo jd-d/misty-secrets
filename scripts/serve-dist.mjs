@@ -24,7 +24,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${HOST}:${PORT}`);
     const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
     const filePath = path.resolve(DIST, '.' + rel);
-    if (!filePath.startsWith(DIST)) {
+    if (!filePath.startsWith(DIST + path.sep)) {
       res.writeHead(403).end('Forbidden');
       return;
     }
