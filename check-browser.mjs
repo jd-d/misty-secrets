@@ -137,6 +137,15 @@ try {
   await page.locator('#nextStep').click();
   await page.locator('#modal .close').click();
 
+  // 6b. Flavour twin swap: Red Astaire concentrate (4) <-> shortfill (27), then restore the recipe
+  const twinRow = page.locator('.ingredient-row[data-part-id="4"]');
+  await twinRow.locator('[data-twin-to="27"]').click();
+  await page.waitForSelector('.ingredient-row[data-part-id="27"]');
+  assert.equal(await page.locator('.ingredient-row[data-part-id="4"]').count(), 0, 'concentrate row should be replaced');
+  await page.locator('.ingredient-row[data-part-id="27"] [data-twin-to="4"]').click();
+  await page.waitForSelector('.ingredient-row[data-part-id="4"]');
+  await page.locator('#reset').click();
+
   // 7. Save custom recipe and verify localStorage persistence across reload
   await page.locator('#saveRecipe').click();
   await page.waitForSelector('#recipeName');

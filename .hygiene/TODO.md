@@ -12,6 +12,17 @@
   - Added 15 motifs (lemon, lime, mango, pineapple, watermelon, peach, cherry, banana candies, caramelised banana, caramel cubes, bubblegum balls, candy floss, violet blossoms, red chilli, tobacco leaf); every flavoured ingredient and preset now composes.
   - Added `curateComposition()` (hero + at most two supports + garnish budget) so many-ingredient recipes read as composed still lifes, and made the demo workbench data-driven from `MOTIFS`.
 
+- **Flavour twins: premix <-> aroma + base swap (2026-12-11):**
+  - Curated same-brand pairs via `flavourTwin` in `dist/data.js`: T-Juice Red Astaire (4 <-> 27), LPV Citron Givré (6 <-> 11), Cirkus Cassis Frais / Fresh Blackcurrant (16 <-> 24).
+  - Mixing Lab rows show a swap button (`dist/flavour-twin.js`, `swapFlavourTwin()` in `dist/app.js`); covered by `check-twins.mjs` and a click test in `check-browser.mjs`.
+
+## P1: Flavour Twins Follow-ups
+
+- Automatic twin detection: normalise brand names (e.g. `Cirkus` vs `CirKus (VDLV)`), match names including FR/EN translations (Cassis Frais = Fresh Blackcurrant), propose links for owner review rather than linking silently.
+- Confirm whether MacDiyer is Le Petit Vapoteur's house DIY label; if so, consider linking MacDiyer Bonbon Banane (8) with LPV Bonbon Banane (15/25).
+- Shopping hint: brands also sell concentrates of owned premixes (Cirkus Sweet, Vampire Vape Heisenberg/Pinkman, T-Juice Tropi Cool).
+- Swap is disabled in flexible-volume mode; extend it to the bench ml model if needed.
+
 ## P1: Optional Motif Additions
 
 All flavoured ingredients (ids 2-31) and all 21 presets now compose from the 22-motif kit. The base (0) and booster (1) have no flavour and stay on studio art or photos. Optional extra motifs, only if a flavour reads poorly without them:

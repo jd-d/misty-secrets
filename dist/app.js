@@ -74,6 +74,7 @@ import {
 } from './mixing-bench.js';
 import { roundToScale } from './scale-rounding.js';
 import { renderFlavourProfile } from './flavour-profile.js';
+import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-twin.js';
 import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js';
 
 function fit() {
@@ -478,6 +479,7 @@ function ingredientRow(p, index) {
       ${artTag(flavourArt[i.id], i.photoArt ? 'mini-art bottle-art' : 'mini-art', i.photoArt ? 'Product photo of ' + i.name : 'Flavour illustration')}
       <h3>${ingredientLink(i.id, i.name)}</h3>
       <small>${esc(p.role || i.type)} · ${i.nic} mg/ml${i.advisedDosagePct != null ? ' · advised ' + i.advisedDosagePct + '% (50/50)' : ''}${p.hypothetical ? ' · hypothetical' : ''}</small>
+      ${twinSwapButtons(p, index)}
     </div>
     <div class="ingredient-amounts">
       <label class="percent"><input class="number" type="number" data-pct="${index}" min="0" step="any" aria-label="${esc(i.name)} percentage"> %</label>
@@ -500,6 +502,52 @@ function ingredientRow(p, index) {
     <div class="taste-reference micro" data-part-reference hidden></div>
     ${strengthOptions(p)}
   </div>`;
+}
+
+function twinSwapButtons(p, index) {
+  return flavourTwins(p.id)
+    .map(
+      (t) =>
+        `<button type="button" class="twin-swap" data-twin-swap="${index}" data-twin-to="${t.id}" title="Switch to ${esc(t.name)} (same brand, same flavour)">⇄ ${twinSwapLabel(p.id, t.id)}</button>`
+    )
+    .join('');
+}
+
+function swapFlavourTwin(index, toId) {
+  if (state.flexibleVolume) {
+    toast('Turn off flexible volume to swap between premix and aroma.');
+    return;
+  }
+  const before = state.parts;
+  const swap = fitSwap(balanceInputs(before), index, toId, state.target, state.volume, state.mixSettings);
+  if (!swap) return;
+  const beforeNic = currentCalculation().actual;
+  state.parts = swap.parts;
+  const c = currentCalculation();
+  if (!c.valid) {
+    state.parts = before;
+    toast(
+      c.min > state.target
+        ? `That swap would push nicotine to at least ${formatNicotine(c.min)} mg/ml: the base filling in for the premix carries nicotine. Raise the target or lower other nicotine liquids first.`
+        : 'That swap does not fit this bottle and nicotine target.'
+    );
+    return;
+  }
+  resetBenchDraft();
+  state.strengthUndo = null;
+  state.mixSettings.exactAmounts = false;
+  state.edited = true;
+  const to = ingredients[toId];
+  const { pct, wantedPct } = swap;
+  const notes = [`Swapped to ${to.name} at ${+pct.toFixed(2)}%`];
+  if (isConcentrate(to)) notes.push('neutral base fills the rest' + (to.maturationTime ? `; steep ${to.maturationTime}` : ''));
+  if (swap.scaled && wantedPct > 0)
+    notes.push(`only that much fits (about ${Math.round((pct / wantedPct) * 100)}% of the original flavour strength)`);
+  if (!state.mixSettings.nicotineLocked && beforeNic != null && Math.abs(c.actual - beforeNic) > 0.01)
+    notes.push(`nicotine now ${formatNicotine(c.actual)} mg/ml`);
+  toast(notes.join(' · ') + '.');
+  renderParts();
+  renderWeights();
 }
 
 function renderParts() {
@@ -583,6 +631,9 @@ function bindParts() {
   });
   $$('[data-remove]').forEach((el) => {
     el.onclick = () => removeBenchIngredient(+el.dataset.remove);
+  });
+  $$('[data-twin-swap]').forEach((el) => {
+    el.onclick = () => swapFlavourTwin(+el.dataset.twinSwap, +el.dataset.twinTo);
   });
 }
 

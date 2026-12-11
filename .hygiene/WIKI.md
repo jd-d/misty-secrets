@@ -68,3 +68,11 @@
 - **Save composition (demo):** settings only, in `localStorage` key `ms-compositor-compositions` (array of `misty-secrets-composition-v1` objects keyed by case-insensitive name; saving an existing name asks before replacing).
 - **Debug zip (demo):** built in the browser by a small store-only ZIP writer in `dist/compositor-demo.html` (no dependency; PNGs are already compressed). Contents: `README.txt`, `settings.json` (slider weights 0-100, source, theme, composition-budget hero/support/kept weights), and per surface `images/<surface>.png` (full size), `svg/<surface>.svg` (sprite paths relative to `dist/`), `scenes/<surface>.json` (`computeRecipeScene()` output).
 - **Open settings…** accepts a `settings.json` with `format: "misty-secrets-composition-v1"` and restores sliders, name, theme and transparency.
+
+## 2026-12-11 — Flavour twins (premix <-> aroma + base)
+
+- **Data:** `flavourTwin` key in `dist/data.js` links a brand's premixed liquid with its own aroma concentrate. It is separate from `productGroup`, which links strength variants of one bottle (`siblingIngredients()` in `dist/strength-ui.js`). Each twin group holds exactly one concentrate with an `advisedDosagePct` (enforced by `check-twins.mjs`).
+- **Conversion (`dist/flavour-twin.js`):** the concentrate's advised dosage is taken as its concentration inside the premix, so X% premix ~ X x dosage/100 % aroma; neutral base fills the rest and the locked nicotine target re-balances base/booster automatically.
+- **Fit rule (`fitSwap()`):** only the swapped row may shrink to fit; all other rows keep their amounts and lock state. Aroma -> premix often cannot fit at full strength (e.g. 12% aroma wants 80% premix); the toast reports the share of flavour strength kept.
+- **Lossless round trip:** the swapped row stores `swappedFrom` (original row + produced pct). Swapping straight back with the amount untouched restores the original exactly; after an edit it converts afresh.
+- **Nicotine floor:** swapping a 0 mg shortfill for aroma lets nicotine-bearing base fill its space, which can push the minimum nicotine above target (Cherry Red Astaire Chill at 6 mg). The swap is refused with an explanatory toast instead of silently changing nicotine.
