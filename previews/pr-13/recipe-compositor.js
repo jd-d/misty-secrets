@@ -1,5 +1,5 @@
-import { ingredients } from './data.js?v=44ede50';
-import { estimateFlavour } from './flavour-profile-engine.js?v=44ede50';
+import { ingredients } from './data.js?v=b04e541';
+import { estimateFlavour } from './flavour-profile-engine.js?v=b04e541';
 
 export const MOTIFS = {
   blackcurrant: {

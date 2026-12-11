@@ -1,6 +1,6 @@
-import { ingredients } from './data.js?v=44ede50';
-import { StrengthEngine } from './strength-engine.js?v=44ede50';
-import { calculate, estimatedGrams } from './calculator.js?v=44ede50';
+import { ingredients } from './data.js?v=b04e541';
+import { StrengthEngine } from './strength-engine.js?v=b04e541';
+import { calculate, estimatedGrams } from './calculator.js?v=b04e541';
 
 export const roundEpsilon = 1e-8;
 
