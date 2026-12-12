@@ -16,6 +16,21 @@
   - Curated same-brand pairs via `flavourTwin` in `dist/data.js`: T-Juice Red Astaire (4 <-> 27), LPV Citron Givré (6 <-> 11), Cirkus Cassis Frais / Fresh Blackcurrant (16 <-> 24).
   - Mixing Lab rows show a swap button (`dist/flavour-twin.js`, `swapFlavourTwin()` in `dist/app.js`); covered by `check-twins.mjs` and a click test in `check-browser.mjs`.
 
+## P1: Owner Review Backlog (2026-12-12, after PR #13 testing)
+
+Bundled by code region so each area is edited once.
+
+- **Compositor punch and uniqueness (`dist/recipe-compositor.js`):**
+  - Zoom in further on the lab banner (and check other surfaces) so scenes read like the tight macro crops on Recipes cards, which "pack more punch".
+  - Recipes with overlapping ingredients render near-identical or identical scenes (e.g. Deep Cassis Astaire, Red Berry Ice, Cherry Red Astaire Chill). Add per-recipe variety: seeded randomness in arrangement, hero choice and props, possibly a physics engine (rigid-body packing) instead of the force-compaction pass.
+  - Add a lock-in system: generate candidates, pick one, and freeze its seed/layout per recipe so each recipe keeps a unique, stable image.
+  - Revisit the similar GitHub compositor projects researched earlier for techniques before building.
+- **Ingredients art flip button (`stockMediaMarkup()` in `dist/app.js`, `dist/style.css`):** replace the word button with a small, round SVG icon that is far more subtle and blends into the artwork; keep the current-kind name in the tooltip and aria-label.
+- **Compact Mixing Lab layout (`dist/app.js`, `dist/style.css`):** even on desktop, vertical space everywhere loses the overview. Explore approaches (denser ingredient rows, multi-column bench, collapsible panels, sticky summary) without dropping information that matters; prototype 2-3 directions before choosing.
+- **Bottle size and base inventory (`dist/mixing-bench.js`, `dist/mix-controls.js`, Ingredients view):**
+  - Make bottle size work like nicotine: slider + manual entry + **Lock volume** checkbox, replacing *Flexible volume* in the bottle-size dropdown.
+  - Replace the *Neutral base on hand* dropdown: several bases can be on hand, so manage on-hand bases (and other stock) in Ingredients and let the bench pick from them.
+
 ## P1: Flavour Twins Follow-ups
 
 - Automatic twin detection: normalise brand names (e.g. `Cirkus` vs `CirKus (VDLV)`), match names including FR/EN translations (Cassis Frais = Fresh Blackcurrant), propose links for owner review rather than linking silently.

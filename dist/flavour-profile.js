@@ -98,6 +98,21 @@ function showProfilePlan(original, draft) {
 
 let pendingPlanFrame = 0;
 
+// Clicking a contributor chip scrolls to its bench row and marks it with its own class, so the
+// attribute's hover-out (which fires as the page scrolls away) cannot clear it.
+let benchFocusTimer = null;
+function focusBenchRow(id) {
+  document.querySelectorAll('#ingredientRows .profile-focus').forEach((r) => r.classList.remove('profile-focus'));
+  const row = document.querySelector(`#ingredientRows .ingredient-row[data-part-id="${id}"]`);
+  if (!row) return;
+  void row.offsetWidth; // restart the pulse on repeat clicks
+  row.classList.add('profile-focus');
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  row.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  clearTimeout(benchFocusTimer);
+  benchFocusTimer = setTimeout(() => row.classList.remove('profile-focus'), 6000);
+}
+
 export function renderFlavourProfile(result) {
   const panel = $('#flavourProfile');
   if (!panel) return;
@@ -161,12 +176,7 @@ export function renderFlavourProfile(result) {
   });
 
   $$('[data-highlight-id]').forEach((btn) => {
-    btn.onclick = () => {
-      const id = +btn.dataset.highlightId;
-      highlightParts([id], true);
-      const row = $(`#ingredientRows .ingredient-row[data-part-id="${id}"]`);
-      row?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
+    btn.onclick = () => focusBenchRow(+btn.dataset.highlightId);
   });
 
   $$('[data-profile-pin]').forEach((input) => {

@@ -76,3 +76,12 @@
 - **Fit rule (`fitSwap()`):** only the swapped row may shrink to fit; all other rows keep their amounts and lock state. Aroma -> premix often cannot fit at full strength (e.g. 12% aroma wants 80% premix); the toast reports the share of flavour strength kept.
 - **Lossless round trip:** the swapped row stores `swappedFrom` (original row + produced pct). Swapping straight back with the amount untouched restores the original exactly; after an edit it converts afresh.
 - **Nicotine floor:** swapping a 0 mg shortfill for aroma lets nicotine-bearing base fill its space, which can push the minimum nicotine above target (Cherry Red Astaire Chill at 6 mg). The swap is refused with an explanatory toast instead of silently changing nicotine.
+
+## 2026-12-12 — Pre-merge lab fixes (PR #13 owner testing)
+
+- **Reset recipe (`resetToFullRecipe()` in `dist/app.js`):** reset means the recipe as written at full amounts. Mix settings return to the recipe's own or the defaults (nicotine locked, no manual booster); inventory facts (`baseNic`, `boosterAvailable`) stay. A target the full recipe cannot reach moves to the closest reachable value with a toast, instead of `fit()` shrinking the flavours again. Previously an unlocked manual booster survived reset and `fit()` re-reduced the flavours, so Reset appeared to do nothing.
+- **Contributor chips (`focusBenchRow()` in `dist/flavour-profile.js`):** a chip click marks its bench row with `.profile-focus` (pulse, 6 s), separate from the hover class `.profile-highlight`. The attribute's `mouseleave`, which fires as the page scrolls away, used to clear the click highlight immediately.
+- **Ingredients flip button:** labelled with the art currently shown (Studio / Flavour / Bottle); tooltip and aria-label name the next kind.
+- **Toasts (`toast()` in `dist/state.js`):** shown for about 70 ms per character (5-15 s), paused on hover, closed on click or ×. Text is escaped.
+- **Flavour-twin swap in flexible volume:** allowed; it keeps the current bottle size (`state.volume`) and volume mode.
+- **`check-lab-browser.mjs`** (part of `npm run test:browser`): clicks every preset twin swap and checks it against amounts recomputed from `dist/data.js` (other rows unchanged, nicotine on target, shrink only when nothing more fits, field values, exact round trips), plus flexible and unlocked-nicotine swaps, both reset cases, chip focus after a pointer move, toast close and flip labels. `window.Misty` exposes `choose` and `mixSettings` for it.

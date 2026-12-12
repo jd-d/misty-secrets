@@ -451,10 +451,7 @@ function renderLab() {
     state.strengthUndo = null;
     resetBenchDraft();
     resetFlavourProfile();
-    if (state.selected.mixSettings || validBatchVolume(state.selected.volume)) restoreMix(state.selected);
-    state.parts = structuredClone(state.selected.parts);
-    state.edited = false;
-    fit();
+    resetToFullRecipe();
     renderLab();
   };
   $('#addIngredient').onclick = addIngredient;
@@ -468,6 +465,34 @@ function renderLab() {
 
   renderParts();
   renderWeights();
+}
+
+// Reset = the recipe as written, at full amounts. Mix settings return to the recipe's own (or the
+// defaults: nicotine locked, no manual booster) while inventory facts (base strength, booster on hand)
+// stay. A nicotine target the full recipe cannot reach moves to the closest reachable value instead
+// of shrinking the flavours again.
+function resetToFullRecipe() {
+  const { baseNic, boosterAvailable } = state.mixSettings;
+  const r = state.selected;
+  if (r.mixSettings || validBatchVolume(r.volume)) {
+    restoreMix(r);
+  } else {
+    state.mixSettings = defaultMixSettings();
+    state.flexibleVolume = false;
+    resetBenchDraft();
+  }
+  state.mixSettings = { ...state.mixSettings, baseNic, boosterAvailable };
+  state.parts = structuredClone(r.parts);
+  state.edited = false;
+  const c = currentCalculation();
+  if (!c.valid && state.mixSettings.nicotineLocked && c.used <= state.volume + 1e-8) {
+    const reach = Math.min(Math.max(state.target, Math.ceil(c.min * 100) / 100), Math.floor(c.max * 100) / 100);
+    if (Math.abs(reach - state.target) > 1e-9 && calculate(state.parts, reach, state.volume, state.mixSettings).valid) {
+      toast(`Reset to the full recipe. Nicotine set to ${formatNicotine(reach)} mg/ml, the closest it gets at full amounts.`);
+      state.target = reach;
+    }
+  }
+  fit();
 }
 
 function ingredientRow(p, index) {
@@ -514,10 +539,7 @@ function twinSwapButtons(p, index) {
 }
 
 function swapFlavourTwin(index, toId) {
-  if (state.flexibleVolume) {
-    toast('Turn off flexible volume to swap between premix and aroma.');
-    return;
-  }
+  // Works in flexible volume too: the swap keeps the current bottle size (state.volume).
   const before = state.parts;
   const swap = fitSwap(balanceInputs(before), index, toId, state.target, state.volume, state.mixSettings);
   if (!swap) return;
@@ -1495,7 +1517,8 @@ function stockMediaMarkup(i) {
       className: 'stock-art composed-stock-art',
       ariaLabel: 'Composed flavour artwork for ' + i.name
     });
-    badge = '<span class="stock-art-tag">Composed</span>';
+    // The flip button already names the shown art; the badge only marks single-kind cards.
+    if (kinds.length === 1) badge = '<span class="stock-art-tag">Composed</span>';
   } else {
     art = artTag(flavourArt[i.id], i.photoArt ? 'stock-art bottle-art' : 'stock-art', 'Product photo of ' + i.name);
     if (state.stockArtMode !== 'photo' && kinds.length === 1) badge = '<span class="stock-art-note">Photo only</span>';
@@ -1503,7 +1526,7 @@ function stockMediaMarkup(i) {
   if (kinds.length > 1) {
     const next = kinds[(kinds.indexOf(shown) + 1) % kinds.length];
     const nextText = { studio: 'studio illustration', composite: 'composed flavour artwork', photo: 'product photo' }[next];
-    toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" data-next-kind="${next}" title="Switch to ${nextText}" aria-label="Show ${nextText} for ${esc(i.name)}">${STOCK_ART_LABELS[next]}</button>`;
+    toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" data-next-kind="${next}" title="Showing ${STOCK_ART_LABELS[shown].toLowerCase()} art · click for ${nextText}" aria-label="Showing ${STOCK_ART_LABELS[shown].toLowerCase()} art for ${esc(i.name)}; show ${nextText}">${STOCK_ART_LABELS[shown]}</button>`;
   }
   return `<div class="stock-media" data-stock-media="${i.id}" data-art-kind="${shown}">${art}${badge}${toggle}</div>`;
 }
@@ -1745,5 +1768,9 @@ window.Misty = {
   get volume() {
     return state.volume;
   },
+  get mixSettings() {
+    return state.mixSettings;
+  },
+  choose,
   validateBackup
 };
