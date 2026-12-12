@@ -186,6 +186,18 @@ try {
   assert.deepEqual(s.parts.map((p) => [p.id, p.pct]), recipeParts, 'reset after unlocking');
   assert(s.valid && s.locked, 'reset should relock nicotine');
 
+  // 4b. A target below the base's own strength stops at the floor (with a notice), and Reset stays valid.
+  await page.fill('#targetNum', '3');
+  await page.press('#targetNum', 'Enter');
+  s = await snap();
+  assert(s.valid && s.locked && s.target > 3, 'target below the floor should stop at the floor');
+  assert.deepEqual(s.parts.map((p) => [p.id, p.pct]), recipeParts, 'floor clamp keeps full flavours');
+  assert.match(await page.locator('#benchNotice').textContent(), /Nicotine stopped at/);
+  await page.locator('#reset').click();
+  s = await snap();
+  assert(s.valid, 'reset after a floor clamp should be valid');
+  assert.deepEqual(s.parts.map((p) => [p.id, p.pct]), recipeParts, 'reset after a floor clamp');
+
   // 5. Contributor chip: the clicked bench row stays marked after the scroll.
   await choose(cassis.id);
   await page.evaluate(() => (document.querySelector('#flavourProfile').open = true));

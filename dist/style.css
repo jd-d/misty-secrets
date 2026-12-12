@@ -622,3 +622,31 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;f
 }
 @media (min-width:861px){.result-dock{display:none!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---------- Lab: research note (research blends) ---------- */
+.research-note{margin:18px 26px 0;padding:14px 18px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:var(--r);background:var(--soft)}
+.research-note .field-label{margin-bottom:6px}
+.research-note p{margin:0;font-size:13px;line-height:1.55;color:var(--ink)}
+@media (max-width:1120px){.research-note{margin-left:22px;margin-right:22px}}
+@media (max-width:600px){.research-note{margin:14px 16px 0;padding:12px 14px}}
+
+/* ---------- Bench notice: the bench is not mixing the recipe as written ---------- */
+:root{--alert-bg:#fff2c7;--alert-line:#f2a20c;--alert-ink:#4f3300;--alert-chip:#1f1500}
+:root[data-theme=dark]{--alert-bg:#382806;--alert-line:#f7b733;--alert-ink:#ffe3a6;--alert-chip:#1f1500}
+.bench-notices{display:grid;gap:10px;margin:18px 26px 0}
+.bench-notices[hidden]{display:none}
+.bench-notice{display:flex;gap:12px;padding:14px 18px;border:1px solid var(--alert-line);border-left-width:4px;border-radius:var(--r);background:var(--alert-bg);color:var(--alert-ink)}
+.bench-notice-icon{flex:none;width:22px;height:22px;border-radius:50%;background:var(--alert-line);color:var(--alert-chip);font:700 13px/22px var(--sans);text-align:center}
+.bench-notice strong{display:block;font-size:14px;line-height:1.35;margin-bottom:4px}
+.bench-notice p{margin:0;font-size:13px;line-height:1.55}
+.bench-notice .bench-notice-rows-label{margin-top:10px;font:600 10px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.bench-notice-rows{list-style:none;margin:4px 0 0;padding:0;font-size:13px}
+.bench-notice-rows li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px dashed var(--alert-line)}
+.bench-notice-rows li span:last-child{font-family:var(--mono);white-space:nowrap}
+.bench-notice .bench-notice-tip{margin-top:6px;font-weight:600}
+.bench-notice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bench-notice-actions button{border:1px solid var(--alert-line);background:transparent;color:var(--alert-ink);border-radius:var(--r-sm);padding:6px 10px;font:600 12px var(--sans);cursor:pointer}
+.bench-notice-actions button.primary-action{background:var(--alert-line);color:var(--alert-chip)}
+.bench-notice-actions button:focus-visible{outline:2px solid var(--alert-ink);outline-offset:2px}
+@media (max-width:1120px){.bench-notices{margin-left:22px;margin-right:22px}}
+@media (max-width:600px){.bench-notices{margin:14px 16px 0}.bench-notice{padding:12px 14px}}
