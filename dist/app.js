@@ -1,6 +1,8 @@
 import {
+  batchSizes,
   DEFAULT_HERO_ART,
   flavourArt,
+  ingredientIllustration,
   ingredients,
   palette,
   SEED,
@@ -8,6 +10,7 @@ import {
 } from './data.js';
 import { StrengthEngine } from './strength-engine.js';
 import {
+  autoScaleParts,
   balanceInputs,
   belowScaleText,
   benchNumber,
@@ -65,11 +68,14 @@ import {
   removeBenchIngredient,
   renderBenchCards,
   renderMixBench,
+  scaleCurrentMixTo,
   setBenchIngredientLock,
   syncBenchAmounts
 } from './mixing-bench.js';
 import { roundToScale } from './scale-rounding.js';
 import { renderFlavourProfile } from './flavour-profile.js';
+import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-twin.js';
+import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js';
 
 function fit() {
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
@@ -170,13 +176,32 @@ function favorite(id) {
   else renderLab();
 }
 
+function recipeVisual(r) {
+  if (canComposeRecipe(r)) {
+    return renderCompositeSVG(r, {
+      surface: 'card',
+      className: 'recipe-art composed-card-art',
+      ariaLabel: r.profile
+    });
+  }
+  const art = recipeArt(r);
+  if (art) return artTag(art, 'recipe-art', r.profile);
+  const bottles = r.parts
+    .filter((p) => flavourArt[p.id])
+    .slice(0, 3)
+    .map((p) => artTag(flavourArt[p.id], 'collage-bottle', ingredients[p.id]?.name || 'Bottle'));
+  if (!bottles.length) {
+    return `<div class="recipe-collage empty-collage" aria-hidden="true"><span>✦</span><small>Custom blend</small></div>`;
+  }
+  return `<div class="recipe-collage" aria-hidden="true">${bottles.join('')}</div>`;
+}
+
 function card(r, compact = false) {
   const isFav = state.saved.favs.includes(r.id);
   const isSelected = r.id === state.selected.id;
   return `<article class="recipe-card ${isSelected ? 'selected' : ''}">
-    ${artTag(recipeArt(r), 'recipe-art', r.profile)}
+    ${recipeVisual(r)}
     <div class="card-top">
-      <span class="flavour-icon">${emoji(r)}</span>
       <button class="fav ${isFav ? 'on' : ''}" data-fav="${esc(r.id)}" aria-label="${isFav ? 'Unfavourite' : 'Favourite'} ${esc(r.name)}">${isFav ? '♥' : '♡'}</button>
     </div>
     <h3>${esc(r.name)}</h3>
@@ -261,62 +286,95 @@ function render() {
   })[state.view]();
 }
 
+function quickPickRecipes() {
+  const pool = allRecipes();
+  const favs = pool.filter((r) => state.saved.favs.includes(r.id));
+  const picks = [
+    state.selected,
+    ...favs,
+    ...['preset-11', 'preset-13', 'preset-16', 'preset-19', 'preset-9', 'preset-4']
+      .map((id) => pool.find((r) => r.id === id))
+      .filter(Boolean)
+  ];
+  const seen = new Set();
+  return picks.filter((r) => r && r.id !== 'blank' && !seen.has(r.id) && seen.add(r.id)).slice(0, 6);
+}
+
+function labHeaderMedia(recipe) {
+  if (canComposeRecipe(recipe)) {
+    return renderCompositeSVG(recipe, {
+      surface: 'banner',
+      className: 'panel-banner-art',
+      ariaLabel: recipe.profile
+    });
+  }
+  return artTag(recipeArt(recipe), 'blend-art', recipe.profile);
+}
+
+function labSceneKey(recipe) {
+  return `${recipe.id || 'custom'}:${(recipe.parts || [])
+    .filter((p) => p.id > 1 && p.pct > 0)
+    .map((p) => `${p.id}=${Number(p.pct).toFixed(2)}`)
+    .join(',')}`;
+}
+
+function refreshLabBanner() {
+  const header = $('#bench .panel-header');
+  if (!header) return;
+  const liveRecipe = { ...state.selected, parts: state.parts };
+  const key = labSceneKey(liveRecipe);
+  if (header.dataset.sceneKey === key) return;
+  header.dataset.sceneKey = key;
+
+  const hasBanner = canComposeRecipe(liveRecipe);
+  header.classList.toggle('has-banner', hasBanner);
+  header.querySelector('.panel-banner-art')?.remove();
+  header.querySelector('.blend-art')?.remove();
+  const markup = labHeaderMedia(liveRecipe);
+  if (markup) header.insertAdjacentHTML('beforeend', markup);
+}
+
 function renderLab() {
-  const recommended = [...SEED.recipes].sort((a, b) => b.match - a.match).slice(0, 3);
-  const heroKey = recipeArt(state.selected);
-  const heroArt = /^[a-z0-9-]+$/.test(heroKey) ? heroKey : DEFAULT_HERO_ART;
+  const quick = quickPickRecipes();
+  const liveRecipe = { ...state.selected, parts: state.parts };
+  const hasBanner = canComposeRecipe(liveRecipe);
+  const sceneKey = labSceneKey(liveRecipe);
 
-  $('#main').innerHTML = `<section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-rule"></span>Your flavour atelier</div>
-        <h1>A little mystery.<br><em>A perfect mix.</em></h1>
-        <p>Follow a favourite. Find a new obsession. Your next great blend starts with a little curiosity.</p>
-        <div class="hero-cta">
-          <a class="primary" href="#bench">Open the mixing bench ↓</a>
-          <button class="ghost" data-goto="collection">Browse recipes</button>
-        </div>
-        <dl class="hero-stats">
-          <div><dt>Signature recipes</dt><dd>${SEED.recipes.length}</dd></div>
-          <div><dt>Ingredients</dt><dd>${ingredients.length}</dd></div>
-          <div><dt>Little experiments</dt><dd>∞</dd></div>
-        </dl>
+  $('#main').innerHTML = `<section class="quick-recipes" aria-label="Quick recipe switcher">
+      <div class="quick-recipes-head">
+        <span class="eyebrow"><span class="eyebrow-rule"></span>Mixing lab · quick switch</span>
+        <button id="browse" class="text-button">Browse all ${allRecipes().length} recipes ↗</button>
       </div>
-      <div class="hero-art flavour-hero" aria-hidden="true">
-        <img src="art/${heroArt}.webp" alt="" width="768" height="768">
-        <span class="hero-tag"><small>Now on the bench</small>${esc(state.selected.name)}</span>
-      </div>
-    </section>
-
-    <section>
-      <div class="section-title">
-        <div>
-          <span class="eyebrow">Curated for you</span>
-          <h2>A few you might fall for</h2>
-        </div>
-        <button id="browse" class="text-button">Explore the collection ↗</button>
-      </div>
-      <div class="cards">${recommended.map((r) => card(r, true)).join('')}</div>
+      <div class="quick-pills">${quick
+        .map(
+          (r) =>
+            `<button type="button" class="quick-pill ${r.id === state.selected.id ? 'active' : ''}" data-load="${esc(r.id)}">${esc(r.name)}</button>`
+        )
+        .join('')}</div>
     </section>
 
     <section class="builder" id="bench">
       <div class="panel">
-        <div class="panel-header">
+        <div class="panel-header${hasBanner ? ' has-banner' : ''}" data-scene-key="${esc(sceneKey)}">
           <div class="flex">
             <span class="eyebrow">On the mixing bench</span>
             <button id="reset" class="mini-button">↺ Reset recipe</button>
           </div>
           <h2>${esc(state.selected.name)}${state.edited ? ' <span class="muted" style="font:11px var(--sans)">· your variation</span>' : ''}</h2>
           <p>${esc(state.selected.profile)}</p>
-          ${artTag(recipeArt(state.selected), 'blend-art', state.selected.profile)}
+          ${labHeaderMedia(liveRecipe)}
         </div>
 
         <div class="controls">
           <div class="nicotine-controls">
-            <label>
-              <span class="field-label">Nicotine</span>
-              <strong id="targetText"></strong> <small>mg/ml</small>
-              <input id="target" aria-label="Target nicotine strength" type="range" min="0" max="8" step="0.5" value="${state.target}">
-            </label>
+            <div class="target-row">
+              <label for="target">
+                <span class="field-label">Nicotine</span>
+                <strong id="targetText"></strong> <small>mg/ml</small>
+              </label>
+              <input id="targetNum" class="number" type="number" min="0" max="20" step="0.5" aria-label="Target nicotine mg/ml" value="${state.target}">
+            </div>
+            <input id="target" aria-label="Target nicotine strength" type="range" min="0" max="16" step="0.5" value="${state.target}">
             <label class="check-row"><input id="nicotineLock" type="checkbox"> Lock nicotine target</label>
           </div>
           <div class="batch-controls">
@@ -338,6 +396,7 @@ function renderLab() {
                 <option value="0">0 mg/ml</option>
               </select>
             </label>
+            <div id="batchScaleSlot"></div>
           </div>
         </div>
 
@@ -354,7 +413,7 @@ function renderLab() {
           <p id="benchReference" class="bench-reference"></p>
           <p id="benchHelp" class="micro"></p>
           <details id="benchDrawer">
-            <summary>View bottles</summary>
+            <summary>Compare 4 bottle strategies</summary>
             <div id="benchCards" class="bench-cards"></div>
           </details>
         </section>
@@ -384,9 +443,6 @@ function renderLab() {
 
   bindCards();
   $('#browse').onclick = () => setView('collection');
-  $$('[data-goto]').forEach((b) => {
-    b.onclick = () => setView(b.dataset.goto);
-  });
   bindMixBench();
   bindNicotineControls();
   $('#suggestMix').onclick = () => chooseSuggestion();
@@ -395,10 +451,7 @@ function renderLab() {
     state.strengthUndo = null;
     resetBenchDraft();
     resetFlavourProfile();
-    if (state.selected.mixSettings || validBatchVolume(state.selected.volume)) restoreMix(state.selected);
-    state.parts = structuredClone(state.selected.parts);
-    state.edited = false;
-    fit();
+    resetToFullRecipe();
     renderLab();
   };
   $('#addIngredient').onclick = addIngredient;
@@ -414,14 +467,44 @@ function renderLab() {
   renderWeights();
 }
 
+// Reset = the recipe as written, at full amounts. Mix settings return to the recipe's own (or the
+// defaults: nicotine locked, no manual booster) while inventory facts (base strength, booster on hand)
+// stay. A nicotine target the full recipe cannot reach moves to the closest reachable value instead
+// of shrinking the flavours again.
+function resetToFullRecipe() {
+  const { baseNic, boosterAvailable } = state.mixSettings;
+  const r = state.selected;
+  if (r.mixSettings || validBatchVolume(r.volume)) {
+    restoreMix(r);
+  } else {
+    state.mixSettings = defaultMixSettings();
+    state.flexibleVolume = false;
+    resetBenchDraft();
+  }
+  state.mixSettings = { ...state.mixSettings, baseNic, boosterAvailable };
+  state.parts = structuredClone(r.parts);
+  state.edited = false;
+  const c = currentCalculation();
+  if (!c.valid && state.mixSettings.nicotineLocked && c.used <= state.volume + 1e-8) {
+    const reach = Math.min(Math.max(state.target, Math.ceil(c.min * 100) / 100), Math.floor(c.max * 100) / 100);
+    if (Math.abs(reach - state.target) > 1e-9 && calculate(state.parts, reach, state.volume, state.mixSettings).valid) {
+      toast(`Reset to the full recipe. Nicotine set to ${formatNicotine(reach)} mg/ml, the closest it gets at full amounts.`);
+      state.target = reach;
+    }
+  }
+  fit();
+}
+
 function ingredientRow(p, index) {
   const i = StrengthEngine.effective(p, ingredients);
   const ceiling = tasteCeiling(p, state.selected, state.balancePrefs);
-  return `<div class="ingredient-row">
+  const showBalanceMeta = state.balancePrefs.mode === 'flavour';
+  return `<div class="ingredient-row" data-part-id="${p.id}">
     <div>
-      ${artTag(flavourArt[i.id], 'mini-art', 'Flavour illustration')}
+      ${artTag(flavourArt[i.id], i.photoArt ? 'mini-art bottle-art' : 'mini-art', i.photoArt ? 'Product photo of ' + i.name : 'Flavour illustration')}
       <h3>${ingredientLink(i.id, i.name)}</h3>
-      <small>${esc(p.role || i.type)} · ${i.nic} mg/ml${p.hypothetical ? ' · hypothetical' : ''}</small>
+      <small>${esc(p.role || i.type)} · ${i.nic} mg/ml${i.advisedDosagePct != null ? ' · advised ' + i.advisedDosagePct + '% (50/50)' : ''}${p.hypothetical ? ' · hypothetical' : ''}</small>
+      ${twinSwapButtons(p, index)}
     </div>
     <div class="ingredient-amounts">
       <label class="percent"><input class="number" type="number" data-pct="${index}" min="0" step="any" aria-label="${esc(i.name)} percentage"> %</label>
@@ -434,12 +517,59 @@ function ingredientRow(p, index) {
     </div>
     <div class="balance-settings">
       <label><input type="checkbox" data-lock="${index}" ${p.locked ? 'checked' : ''}> Lock amount</label>
-      <label>Auto taste ceiling <input class="number" type="number" min="0" max="${i.max}" step="0.1" data-ceiling="${p.id}" value="${ceiling}"> %</label>
-      <small>${esc(balanceRole(p))}</small>
+      ${
+        showBalanceMeta
+          ? `<label>Auto taste ceiling <input class="number" type="number" min="0" max="${i.max}" step="0.1" data-ceiling="${p.id}" value="${ceiling}"> %</label>
+             <small>${esc(balanceRole(p))}</small>`
+          : ''
+      }
     </div>
     <div class="taste-reference micro" data-part-reference hidden></div>
     ${strengthOptions(p)}
   </div>`;
+}
+
+function twinSwapButtons(p, index) {
+  return flavourTwins(p.id)
+    .map(
+      (t) =>
+        `<button type="button" class="twin-swap" data-twin-swap="${index}" data-twin-to="${t.id}" title="Switch to ${esc(t.name)} (same brand, same flavour)">⇄ ${twinSwapLabel(p.id, t.id)}</button>`
+    )
+    .join('');
+}
+
+function swapFlavourTwin(index, toId) {
+  // Works in flexible volume too: the swap keeps the current bottle size (state.volume).
+  const before = state.parts;
+  const swap = fitSwap(balanceInputs(before), index, toId, state.target, state.volume, state.mixSettings);
+  if (!swap) return;
+  const beforeNic = currentCalculation().actual;
+  state.parts = swap.parts;
+  const c = currentCalculation();
+  if (!c.valid) {
+    state.parts = before;
+    toast(
+      c.min > state.target
+        ? `That swap would push nicotine to at least ${formatNicotine(c.min)} mg/ml: the base filling in for the premix carries nicotine. Raise the target or lower other nicotine liquids first.`
+        : 'That swap does not fit this bottle and nicotine target.'
+    );
+    return;
+  }
+  resetBenchDraft();
+  state.strengthUndo = null;
+  state.mixSettings.exactAmounts = false;
+  state.edited = true;
+  const to = ingredients[toId];
+  const { pct, wantedPct } = swap;
+  const notes = [`Swapped to ${to.name} at ${+pct.toFixed(2)}%`];
+  if (isConcentrate(to)) notes.push('neutral base fills the rest' + (to.maturationTime ? `; steep ${to.maturationTime}` : ''));
+  if (swap.scaled && wantedPct > 0)
+    notes.push(`only that much fits (about ${Math.round((pct / wantedPct) * 100)}% of the original flavour strength)`);
+  if (!state.mixSettings.nicotineLocked && beforeNic != null && Math.abs(c.actual - beforeNic) > 0.01)
+    notes.push(`nicotine now ${formatNicotine(c.actual)} mg/ml`);
+  toast(notes.join(' · ') + '.');
+  renderParts();
+  renderWeights();
 }
 
 function renderParts() {
@@ -465,29 +595,28 @@ function changePart(index, val, source) {
 
   if (source.dataset.unit !== '%') val = (partEditMl(index, val, source.dataset.unit) / state.volume) * 100;
   state.mixSettings.exactAmounts = false;
-  state.parts = balanceInputs(state.parts);
+  const previousParts = balanceInputs(state.parts);
   state.strengthUndo = null;
-  state.parts[index].locked = true;
   if (!Number.isFinite(val)) return;
   val = Math.max(0, Math.min(100, val));
-  const old = state.parts[index].pct;
-  state.parts[index].pct = val;
-  state.parts[index].desiredPct = val;
+  const old = previousParts[index].pct;
+  const applyVal = (nextVal) =>
+    state.autoScale
+      ? autoScaleParts(previousParts, index, nextVal)
+      : previousParts.map((p, n) => (n === index ? { ...p, pct: nextVal, desiredPct: nextVal, locked: true } : p));
 
-  if (
-    (!state.strengthMode || !state.mixSettings.nicotineLocked) &&
-    !currentCalculation().valid &&
-    currentCalculation(state.parts.map((p, n) => (n === index ? { ...p, pct: old } : p))).valid
-  ) {
+  state.parts = applyVal(val);
+
+  if ((!state.strengthMode || !state.mixSettings.nicotineLocked) && !currentCalculation().valid && currentCalculation(previousParts).valid) {
     let low = 0;
     let high = 1;
     for (let k = 0; k < 45; k++) {
       const mid = (low + high) / 2;
-      state.parts[index].pct = old + (val - old) * mid;
+      state.parts = applyVal(old + (val - old) * mid);
       if (currentCalculation().valid) low = mid;
       else high = mid;
     }
-    state.parts[index].pct = old + (val - old) * Math.max(0, low - 1e-7);
+    state.parts = applyVal(old + (val - old) * Math.max(0, low - 1e-7));
     toast(state.mixSettings.nicotineLocked ? 'That change is limited by the nicotine target.' : 'That change is limited by the bottle volume.');
   }
 
@@ -525,6 +654,9 @@ function bindParts() {
   $$('[data-remove]').forEach((el) => {
     el.onclick = () => removeBenchIngredient(+el.dataset.remove);
   });
+  $$('[data-twin-swap]').forEach((el) => {
+    el.onclick = () => swapFlavourTwin(+el.dataset.twinSwap, +el.dataset.twinTo);
+  });
 }
 
 function applyAutomaticBalance() {
@@ -545,63 +677,67 @@ function applyAutomaticBalance() {
 function renderBalance() {
   const el = $('#balancePanel');
   if (!el) return;
+  const wasOpen = el.querySelector('#balanceDrawer')?.open;
   const proposal =
     state.lastBalance ||
     proposeBalance(state.parts, state.selected, state.target, state.volume, state.mixSettings, state.balancePrefs);
   const c = currentCalculation();
-  const distance =
-    state.selected.parts.reduce((a, p) => a + Math.abs(p.pct - (state.parts.find((q) => q.id === p.id)?.pct ?? 0)), 0) +
-    state.parts.filter((p) => !state.selected.parts.some((q) => q.id === p.id)).reduce((a, p) => a + p.pct, 0);
+  const activeMode = state.mixSettings.exactAmounts ? 'classic' : state.balancePrefs.mode;
   const missing = state.selected.parts.filter((p) => p.pct - (state.parts.find((q) => q.id === p.id)?.pct ?? 0) > 5);
 
-  el.innerHTML = `<div class="eyebrow">Flavour balance</div>
-    <label>Fill mode
-      <select id="balanceMode" class="select">
-        <option value="classic">Classic fill</option>
-        <option value="flavour">Flavour balance</option>
-      </select>
-    </label>
-    <p class="micro">${
-      state.mixSettings.exactAmounts
-        ? 'Bottle amounts are kept as applied. Choose Flavour balance to resume automatic flavour adjustments.'
-        : 'Flavour balance updates the mix automatically. Manual edits lock that ingredient; unlocked compatible flavours can increase within taste ceilings. Classic fill restores your manual amounts.'
-    }</p>
-    <div class="balance-metrics">Distance from original: ${distance.toFixed(1)} percentage points · Neutral fill: ${c.valid ? ((c.base / state.volume) * 100).toFixed(1) + '%' : 'unavailable'}</div>
-    ${
-      state.balancePrefs.mode === 'flavour' && !state.mixSettings.exactAmounts
-        ? `<label>Balance strength
-            <select id="balanceStrength" class="select">
-              <option value="0">Gentle</option>
-              <option value="1">Balanced</option>
-              <option value="2">Adventurous</option>
-            </select>
-          </label>
-          <p>${
-            proposal.invalid
-              ? 'Resolve the volume or nicotine conflict first.'
-              : proposal.gap < 0.001
-                ? 'No missing flavour volume to replace.'
-                : proposal.changes.length
-                  ? 'Automatic additions:'
-                  : 'No compatible room within the current locks and taste ceilings.'
-          }</p>
-          ${proposal.changes
-            .map(
-              (x) =>
-                `<div class="balance-change"><strong>${ingredientLink(x.id)}</strong><span>${((x.before * state.volume) / 100).toFixed(3)} → ${((x.after * state.volume) / 100).toFixed(3)} ml</span><small>${x.reason}</small></div>`
-            )
-            .join('')}
-          <p class="micro">${((proposal.filled * state.volume) / 100).toFixed(3)} ml automatically restored of ${((proposal.gap * state.volume) / 100).toFixed(3)} ml missing. ${((Math.max(0, proposal.gap - proposal.filled) * state.volume) / 100).toFixed(3)} ml left for classic fill.</p>
-          ${missing.length ? '<p class="taste-note">Less ' + missing.map((p) => esc(ingredients[p.id].name)).join(', ') + ' character. Added fruit can change the blend; it cannot recreate the missing ingredient.</p>' : ''}`
-        : '<p class="micro">Neutral base fills the space left by the flavours and any booster.</p>'
-    }`;
+  el.innerHTML = `<details id="balanceDrawer" class="balance-drawer" ${wasOpen || activeMode === 'flavour' ? 'open' : ''}>
+    <summary><span>Fill mode: <strong>${activeMode === 'flavour' ? 'Flavour balance' : 'Classic neutral fill'}</strong></span><small>${c.valid ? ((c.base / state.volume) * 100).toFixed(1) + '% neutral fill' : 'unavailable'}</small></summary>
+    <div class="balance-body">
+      <label>Fill mode
+        <select id="balanceMode" class="select">
+          <option value="classic">Classic fill</option>
+          <option value="flavour">Flavour balance</option>
+        </select>
+      </label>
+      <p class="micro">${
+        state.mixSettings.exactAmounts
+          ? 'Bottle amounts are kept as applied. Choose Flavour balance to resume automatic flavour adjustments.'
+          : 'Neutral base fills remaining bottle space by default. Flavour balance automatically boosts compatible unlocked flavours if you lower an ingredient.'
+      }</p>
+      <div class="balance-metrics">Neutral fill: ${c.valid ? ((c.base / state.volume) * 100).toFixed(1) + '%' : 'unavailable'}</div>
+      ${
+        activeMode === 'flavour'
+          ? `<label>Balance strength
+              <select id="balanceStrength" class="select">
+                <option value="0">Gentle</option>
+                <option value="1">Balanced</option>
+                <option value="2">Adventurous</option>
+              </select>
+            </label>
+            <p>${
+              proposal.invalid
+                ? 'Resolve the volume or nicotine conflict first.'
+                : proposal.gap < 0.001
+                  ? 'No missing flavour volume to replace.'
+                  : proposal.changes.length
+                    ? 'Automatic additions:'
+                    : 'No compatible room within the current locks and taste ceilings.'
+            }</p>
+            ${proposal.changes
+              .map(
+                (x) =>
+                  `<div class="balance-change"><strong>${ingredientLink(x.id)}</strong><span>${((x.before * state.volume) / 100).toFixed(3)} → ${((x.after * state.volume) / 100).toFixed(3)} ml</span><small>${x.reason}</small></div>`
+              )
+              .join('')}
+            <p class="micro">${((proposal.filled * state.volume) / 100).toFixed(3)} ml automatically restored of ${((proposal.gap * state.volume) / 100).toFixed(3)} ml missing. ${((Math.max(0, proposal.gap - proposal.filled) * state.volume) / 100).toFixed(3)} ml left for classic fill.</p>
+            ${missing.length ? '<p class="taste-note">Less ' + missing.map((p) => esc(ingredients[p.id].name)).join(', ') + ' character. Added fruit can change the blend; it cannot recreate the missing ingredient.</p>' : ''}`
+          : ''
+      }
+    </div>
+  </details>`;
 
-  $('#balanceMode').value = state.mixSettings.exactAmounts ? 'classic' : state.balancePrefs.mode;
+  $('#balanceMode').value = activeMode;
   $('#balanceMode').onchange = (e) => {
     state.mixSettings.exactAmounts = false;
     state.balancePrefs.mode = e.target.value;
     state.saved.balance = state.balancePrefs;
     persist();
+    renderParts();
     renderWeights();
   };
   if ($('#balanceStrength')) {
@@ -615,24 +751,65 @@ function renderBalance() {
   }
 }
 
+function renderBatchScaleSlot() {
+  const slot = $('#batchScaleSlot');
+  if (!slot) return;
+  const showScalePills = benchUsesMl() || !batchSizes.includes(state.volume);
+  slot.innerHTML = `${
+    !benchUsesMl()
+      ? `<label class="check-row"><input id="autoScale" type="checkbox" ${state.autoScale ? 'checked' : ''}> Auto-scale other flavours</label>`
+      : ''
+  }${
+    showScalePills
+      ? `<div class="scale-quick-bar"><span>Scale mix to</span>${batchSizes
+          .map((sz) => `<button type="button" class="mini-button" data-scale-to="${sz}">${sz} ml</button>`)
+          .join('')}</div>`
+      : ''
+  }`;
+
+  const auto = $('#autoScale');
+  if (auto) {
+    auto.onchange = (e) => {
+      state.autoScale = e.target.checked;
+    };
+  }
+  $$('[data-scale-to]').forEach((btn) => {
+    btn.onclick = () => scaleCurrentMixTo(Number(btn.dataset.scaleTo));
+  });
+}
+
 function renderWeights({ preserveBenchDraft = false } = {}) {
+  refreshLabBanner();
   applyAutomaticBalance();
   renderStrengthSummary();
   renderBalance();
   const c = currentCalculation();
   renderNicotineControls(c);
   renderMixBench(c, preserveBenchDraft);
+  renderBatchScaleSlot();
   renderFlavourProfile(c);
 
   const weighing = $('#weighing');
   if (!weighing) return;
   const explainerOpen = weighing.querySelector('.weight-explainer')?.open ?? false;
+  const prevScroll = weighing.querySelector('.weigh-list')?.scrollTop ?? 0;
   const hasBelowScale = state.mixingUnit === 'g' && c.rows.some((r) => scaleReading(r.g, state.weightPrecision) === null);
+  const ratioLabel = c.carrierMix
+    ? `${Math.round(c.carrierMix.pgPct)}/${Math.round(c.carrierMix.vgPct)} ${c.carrierMix.vegetolPct > 0.5 ? 'PG·Vég/VG' : 'PG/VG'}`
+    : null;
+  const highVg = c.carrierMix && c.carrierMix.vgPct > 50.5;
 
   weighing.innerHTML = `<div class="weigh-head">
       <div class="eyebrow">Your recipe, balanced</div>
       <h2>Mix this recipe.</h2>
-      ${unitSwitch()}
+      <div class="weigh-controls-row">
+        ${unitSwitch()}
+        ${
+          c.valid && state.mixingUnit === 'g'
+            ? `<button id="roundToScale" class="mini-button round-inline-btn ${hasBelowScale ? 'alert' : ''}">Round to my scale</button>`
+            : ''
+        }
+      </div>
       ${scalePrecisionControl()}
       <details class="weight-explainer" ${explainerOpen ? 'open' : ''}>
         <summary>How weights are calculated</summary>
@@ -641,13 +818,14 @@ function renderWeights({ preserveBenchDraft = false } = {}) {
       <div class="weigh-meta">
         <span>${benchNumber(state.volume)} ml total</span>
         <span>${c.valid ? formatNicotine(c.actual) + ' mg/ml' : 'Target unavailable'}</span>
+        ${ratioLabel ? `<span class="${highVg ? 'pgvg-warn' : ''}">${ratioLabel}${highVg ? ' · >50% VG' : ''}</span>` : ''}
         <span>${state.parts.filter((p) => p.pct > 0).length} flavour layers</span>
       </div>
     </div>
     <div class="composition" aria-hidden="true">${c.rows
       .map((r, j) => `<span style="width:${Math.max(0, r.pct)}%;background:${palette[j % palette.length]}"></span>`)
       .join('')}</div>
-    <div class="calc-body">
+    <div class="weigh-list">
       ${c.rows.some((r) => r.hypothetical) ? '<p class="hypothetical-label">Hypothetical recipe: includes variants not marked Mine.</p>' : ''}
       ${
         c.valid
@@ -661,19 +839,27 @@ function renderWeights({ preserveBenchDraft = false } = {}) {
                   <div class="grams">${weightTargetMarkup(r)}</div>
                 </div>`
               )
-              .join('') +
-            `<div class="total flex"><span>Total blend</span><strong>${(state.mixingUnit === 'ml' ? state.volume : c.totalG).toFixed(3)} <small>${state.mixingUnit}</small></strong></div>
-            ${hasBelowScale ? '<p class="micro scale-review">Some ingredients are below the selected scale increment. Review their amounts before mixing.</p>' : ''}
+              .join('')
+          : `<div class="status-error">${mixConflict(c, state.volume, state.mixSettings)}<br><button class="text-button" id="fit">Rebalance the flavours →</button></div>`
+      }
+    </div>
+    ${
+      c.valid
+        ? `<div class="weigh-footer">
+            <div class="total flex"><span>Total blend</span><strong>${(state.mixingUnit === 'ml' ? state.volume : c.totalG).toFixed(3)} <small>${state.mixingUnit}</small></strong></div>
+            ${hasBelowScale ? '<p class="micro scale-review">Some ingredients are below the selected scale increment. Use Round to my scale or review amounts before mixing.</p>' : ''}
             <button id="mixMode" class="primary full">Start guided mixing →</button>
             <div class="flex" style="margin-top:12px">
               <button id="copyRecipe" class="text-button">Copy recipe</button>
-              ${state.mixingUnit === 'g' ? '<button id="roundToScale" class="text-button">Round to my scale</button>' : ''}
               <button id="journalFromWeights" class="text-button">＋ Log this batch</button>
             </div>
-            <p class="micro">${state.mixingUnit === 'g' ? 'Scale targets are rounded. The recipe amounts and total retain their calculated values.' : 'Measure each ingredient separately · amounts in millilitres'}</p>`
-          : `<div class="status-error">${mixConflict(c, state.volume, state.mixSettings)}<br><button class="text-button" id="fit">Rebalance the flavours →</button></div>`
-      }
-    </div>`;
+            <p class="micro">${state.mixingUnit === 'g' ? 'Scale targets are rounded. The recipe amounts and total retain their calculated values.' : 'Measure each ingredient separately · amounts in millilitres'}</p>
+          </div>`
+        : ''
+    }`;
+
+  const weighList = weighing.querySelector('.weigh-list');
+  if (weighList && prevScroll > 0) weighList.scrollTop = prevScroll;
 
   bindMixPreferences();
   if (c.valid) {
@@ -692,21 +878,44 @@ function renderWeights({ preserveBenchDraft = false } = {}) {
 
 function addIngredient() {
   const available = ingredients.slice(2).filter((i) => !state.parts.some((p) => p.id === i.id));
+  const groups = [
+    ['Aroma concentrates', (i) => i.type === 'Aroma concentrate'],
+    ['Ready e-liquids & nicotine salts', (i) => i.type === 'Ready e-liquid' || i.type === 'Nicotine salt e-liquid'],
+    ['0mg shortfills', (i) => i.type === '0mg shortfill'],
+    ['Additives', (i) => i.type === 'Additive']
+  ];
+  const renderChoice = (i) => `<button class="choice" data-add="${i.id}">
+    <span class="choice-main">
+      ${artTag(flavourArt[i.id], i.photoArt ? 'choice-thumb bottle-art' : 'choice-thumb', i.name)}
+      <span>${esc(i.name)}<br><small>${esc(i.brand)} · ${i.nic} mg/ml${i.advisedDosagePct != null ? ' · advised ' + i.advisedDosagePct + '%' : ''}</small></span>
+    </span>
+    <span>＋</span>
+  </button>`;
+
   openModal(`<h2>A new layer.</h2>
     <input class="search full" id="ingredientSearch" placeholder="Find an ingredient…" aria-label="Find ingredient">
     <div id="choices">${
-      available
-        .map(
-          (i) =>
-            `<button class="choice" data-add="${i.id}"><span>${esc(i.name)}<br><small>${esc(i.type)} · ${i.nic} mg/ml</small></span><span>＋</span></button>`
-        )
-        .join('') || '<p>All your ingredients are on the bench.</p>'
+      available.length
+        ? groups
+            .map(([label, pred]) => {
+              const items = available.filter(pred);
+              if (!items.length) return '';
+              return `<div class="choice-group"><p class="modal-group-title">${label}</p>${items.map(renderChoice).join('')}</div>`;
+            })
+            .join('')
+        : '<p>All your ingredients are on the bench.</p>'
     }</div>`);
 
   $('#ingredientSearch').oninput = (e) => {
     const q = e.target.value.toLowerCase();
-    $$('[data-add]').forEach((b) => {
-      b.hidden = !b.textContent.toLowerCase().includes(q);
+    $$('.choice-group').forEach((group) => {
+      let visible = 0;
+      group.querySelectorAll('[data-add]').forEach((b) => {
+        const match = b.textContent.toLowerCase().includes(q);
+        b.hidden = !match;
+        if (match) visible++;
+      });
+      group.hidden = visible === 0;
     });
   };
   $$('[data-add]').forEach((b) => {
@@ -1156,14 +1365,25 @@ function renderJournal() {
               const age = Math.max(0, Math.floor((new Date(dateOnly() + 'T12:00:00') - new Date(j.date + 'T12:00:00')) / 86400000));
               return `<article class="journal-card">
                 <div class="journal-top">
-                  <div>
-                    <span class="journal-date">${esc(j.date)} · ${j.volume} ml · ${formatNicotine(j.target)} mg/ml</span>
-                    <h3>${esc(j.name)}</h3>
-                    ${j.parts.some((p) => p.hypothetical) ? '<span class="pill">Hypothetical variants</span>' : ''}
+                  <div class="journal-head">
+                    ${canComposeRecipe(j) ? `<span class="journal-icon">${renderCompositeSVG(j, { surface: 'icon' })}</span>` : ''}
+                    <div>
+                      <span class="journal-date">${esc(j.date)} · ${j.volume} ml · ${formatNicotine(j.target)} mg/ml</span>
+                      <h3>${esc(j.name)}</h3>
+                      ${j.parts.some((p) => p.hypothetical) ? '<span class="pill">Hypothetical variants</span>' : ''}
+                    </div>
                   </div>
                   <span class="stars">${j.rating ? '★'.repeat(j.rating) + '☆'.repeat(5 - j.rating) : 'Untasted'}</span>
                 </div>
                 <p>${esc(j.notes || 'A fresh page. Add your first impressions when you are ready.')}</p>
+                ${
+                  j.parts?.length
+                    ? `<div class="tiny-pills journal-parts">${j.parts
+                        .filter((p) => p.pct > 0)
+                        .map((p) => `<span>${esc(ingredients[p.id]?.name || 'Ingredient')} · ${benchNumber(p.pct)}%</span>`)
+                        .join('')}</div>`
+                    : ''
+                }
                 <div class="settle-track">${[1, 3, 7]
                   .map(
                     (d) =>
@@ -1249,16 +1469,106 @@ function downloadIngredientList() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const STOCK_FILTERS = [
+  ['all', 'All', () => true],
+  ['concentrate', 'Concentrates', (i) => i.type === 'Aroma concentrate'],
+  ['ready', 'Ready e-liquids', (i) => i.type === 'Ready e-liquid'],
+  ['salt', 'Nic salts', (i) => i.type === 'Nicotine salt e-liquid'],
+  ['shortfill', '0mg shortfills', (i) => i.type === '0mg shortfill'],
+  ['additive', 'Additives', (i) => i.type === 'Additive'],
+  ['base', 'Base & booster', (i) => i.id < 2]
+];
+
+const STOCK_ART_LABELS = { studio: 'Studio', composite: 'Flavour', photo: 'Bottle' };
+
+// Art kinds a card can show, in flip order: studio illustration, composed motif art, product photo.
+function stockArtKinds(id) {
+  const kinds = [];
+  if (ingredientIllustration[id]) kinds.push('studio');
+  if (canComposeIngredient(id)) kinds.push('composite');
+  kinds.push('photo');
+  return kinds;
+}
+
+// Mode defaults: Studio art = studio > composed > photo; Flavour art = composed > photo.
+function stockModeArtKind(id) {
+  const kinds = stockArtKinds(id);
+  if (state.stockArtMode === 'studio') return kinds[0];
+  if (state.stockArtMode === 'flavour') return kinds.includes('composite') ? 'composite' : 'photo';
+  return 'photo';
+}
+
+function stockShownArtKind(id) {
+  const override = state.stockArtOverrides.get(id);
+  return override && stockArtKinds(id).includes(override) ? override : stockModeArtKind(id);
+}
+
+function stockMediaMarkup(i) {
+  const kinds = stockArtKinds(i.id);
+  const shown = stockShownArtKind(i.id);
+  let art = '';
+  let badge = '';
+  let toggle = '';
+
+  if (shown === 'studio') {
+    art = artTag(ingredientIllustration[i.id], 'stock-art flavour-art', 'Studio flavour illustration for ' + i.name);
+  } else if (shown === 'composite') {
+    art = renderIngredientCompositeSVG(i.id, {
+      className: 'stock-art composed-stock-art',
+      ariaLabel: 'Composed flavour artwork for ' + i.name
+    });
+    // The flip button already names the shown art; the badge only marks single-kind cards.
+    if (kinds.length === 1) badge = '<span class="stock-art-tag">Composed</span>';
+  } else {
+    art = artTag(flavourArt[i.id], i.photoArt ? 'stock-art bottle-art' : 'stock-art', 'Product photo of ' + i.name);
+    if (state.stockArtMode !== 'photo' && kinds.length === 1) badge = '<span class="stock-art-note">Photo only</span>';
+  }
+  if (kinds.length > 1) {
+    const next = kinds[(kinds.indexOf(shown) + 1) % kinds.length];
+    const nextText = { studio: 'studio illustration', composite: 'composed flavour artwork', photo: 'product photo' }[next];
+    toggle = `<button type="button" class="stock-art-toggle" data-stock-art-flip="${i.id}" data-next-kind="${next}" title="Showing ${STOCK_ART_LABELS[shown].toLowerCase()} art · click for ${nextText}" aria-label="Showing ${STOCK_ART_LABELS[shown].toLowerCase()} art for ${esc(i.name)}; show ${nextText}">${STOCK_ART_LABELS[shown]}</button>`;
+  }
+  return `<div class="stock-media" data-stock-media="${i.id}" data-art-kind="${shown}">${art}${badge}${toggle}</div>`;
+}
+
+function bindStockArtFlip(root) {
+  root.querySelectorAll('[data-stock-art-flip]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = Number(btn.dataset.stockArtFlip);
+      const item = ingredients[id];
+      if (!item) return;
+      const next = btn.dataset.nextKind;
+      if (!stockArtKinds(id).includes(next) || next === stockModeArtKind(id)) {
+        state.stockArtOverrides.delete(id);
+      } else {
+        state.stockArtOverrides.set(id, next);
+      }
+      const media = document.querySelector(`[data-stock-media="${id}"]`);
+      if (media) {
+        media.outerHTML = stockMediaMarkup(item);
+        const nextMedia = document.querySelector(`[data-stock-media="${id}"]`);
+        if (nextMedia) {
+          bindStockArtFlip(nextMedia);
+          nextMedia.querySelector('[data-stock-art-flip]')?.focus({ preventScroll: true });
+        }
+      }
+    };
+  });
+}
+
 function renderStockGrid() {
   const grid = $('#stockGrid');
   if (!grid) return;
   const q = state.query.toLowerCase();
-  const list = ingredients.filter((i) => (i.name + ' ' + i.type).toLowerCase().includes(q));
+  const activeFilter = STOCK_FILTERS.find(([key]) => key === state.stockFilter) || STOCK_FILTERS[0];
+  const list = ingredients
+    .filter((i) => activeFilter[2](i))
+    .filter((i) => (i.name + ' ' + i.brand + ' ' + i.type).toLowerCase().includes(q));
   grid.innerHTML =
     list
       .map(
         (i) => `<article class="stock-card">
-          ${artTag(flavourArt[i.id], 'stock-art', 'Flavour-inspired illustration for ' + i.name)}
+          ${stockMediaMarkup(i)}
           <span class="pill">${esc(i.type)}</span>${i.favorite ? ' <span class="pill">A known favourite</span>' : ''}
           <h3>${ingredientLink(i.id, i.name)}</h3>
           <p>${esc(i.brand)}${i.role ? ' · ' + esc(i.role) : ''}</p>
@@ -1268,12 +1578,15 @@ function renderStockGrid() {
             <span>${i.carrier === 'Végétol/VG' ? '40 / 60' : i.pg !== '' ? i.pg + ' / ' + i.vg : 'Unspecified'}<small>${i.carrier === 'Végétol/VG' ? 'Végétol / VG' : 'PG / VG'}</small></span>
             <span>${i.density.toFixed(3)}<small>Est. g/ml</small></span>
           </div>
+          ${i.advisedDosageNote ? `<p class="micro dosage-note"><strong>Advised dosage (50/50):</strong> ${esc(i.advisedDosageNote)}${i.maturationTime ? ' · Steep ' + esc(i.maturationTime) : ''}</p>` : ''}
           ${i.id < 2 ? '<p class="micro">Comparable LPV product; your bottle brand is not recorded.</p>' : ''}
           ${i.soft ? '<p style="margin-top:15px;color:var(--purple)">A little goes a long way. Start with a small accent.</p>' : ''}
           ${i.id > 1 ? `<button class="text-button" style="margin-top:15px" data-stockadd="${i.id}">Add to the current blend ＋</button>` : ''}
         </article>`
       )
       .join('') || '<p class="no-results">No matching ingredients.</p>';
+
+  bindStockArtFlip(grid);
 
   $$('[data-stockadd]').forEach((b) => {
     b.onclick = () => {
@@ -1290,6 +1603,8 @@ function renderStockGrid() {
 }
 
 function renderStock() {
+  const flavourArtCount = ingredients.filter((i) => canComposeIngredient(i.id)).length;
+  const studioArtCount = ingredients.filter((i) => stockArtKinds(i.id).length > 1).length;
   $('#main').innerHTML = `<div class="page-head">
       <div class="eyebrow"><span class="eyebrow-rule"></span>Your flavour cabinet</div>
       <h1>A collection of possibilities.</h1>
@@ -1299,6 +1614,17 @@ function renderStock() {
       <input id="stockSearch" type="search" class="search" placeholder="Search your ingredients…" aria-label="Search ingredients" value="${esc(state.query)}">
       <button id="downloadIngredientList" class="secondary">Download list (.txt) ↓</button>
     </div>
+    <div class="stock-bar">
+      <div class="stock-filters" role="group" aria-label="Filter ingredients by type">${STOCK_FILTERS.map(([key, label, pred]) => {
+        const count = ingredients.filter(pred).length;
+        return `<button type="button" class="mini-button ${state.stockFilter === key ? 'active' : ''}" data-stock-filter="${key}">${label} <span>${count}</span></button>`;
+      }).join('')}</div>
+      <div class="stock-art-switch" role="group" aria-label="Ingredient artwork view">
+        <button type="button" class="${state.stockArtMode === 'photo' ? 'active' : ''}" data-stock-art-mode="photo" aria-pressed="${state.stockArtMode === 'photo'}">Product photos</button>
+        <button type="button" class="${state.stockArtMode === 'flavour' ? 'active' : ''}" data-stock-art-mode="flavour" aria-pressed="${state.stockArtMode === 'flavour'}">Flavour art <span>${flavourArtCount}/${ingredients.length}</span></button>
+        <button type="button" class="${state.stockArtMode === 'studio' ? 'active' : ''}" data-stock-art-mode="studio" aria-pressed="${state.stockArtMode === 'studio'}" title="Studio illustrations, falling back to composed art, then product photos">Studio art <span>${studioArtCount}/${ingredients.length}</span></button>
+      </div>
+    </div>
     <div id="stockGrid" class="stock-grid"></div>
     <p class="micro" style="margin-top:25px">Recipe variations, favourites and journal entries are stored only in this browser.</p>`;
 
@@ -1307,6 +1633,28 @@ function renderStock() {
     state.query = e.target.value;
     renderStockGrid();
   };
+  $$('[data-stock-filter]').forEach((btn) => {
+    btn.onclick = () => {
+      state.stockFilter = btn.dataset.stockFilter;
+      $$('[data-stock-filter]').forEach((other) => other.classList.toggle('active', other === btn));
+      renderStockGrid();
+    };
+  });
+  $$('[data-stock-art-mode]').forEach((btn) => {
+    btn.onclick = () => {
+      state.stockArtMode = ['flavour', 'studio'].includes(btn.dataset.stockArtMode) ? btn.dataset.stockArtMode : 'photo';
+      state.stockArtOverrides.clear();
+      try {
+        localStorage.setItem('ms-stock-art-mode', state.stockArtMode);
+      } catch {}
+      $$('[data-stock-art-mode]').forEach((other) => {
+        const active = other === btn;
+        other.classList.toggle('active', active);
+        other.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      renderStockGrid();
+    };
+  });
   renderStockGrid();
 }
 
@@ -1331,50 +1679,6 @@ $('.brand').onclick = (e) => {
   e.preventDefault();
   setView('lab');
 };
-
-function syncStyle() {
-  const style = document.documentElement.dataset.style;
-  $$('#styleMenu [data-style]').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.style === style));
-  });
-  $('#styleToggle').title =
-    'Theme: ' + ({ botanical: 'Botanical Atelier', neon: 'Neon Lab', paper: 'Paper & Ink' }[style] || 'Botanical Atelier');
-}
-
-$('#styleToggle').onclick = () => {
-  const open = $('#styleMenu').hidden;
-  $('#styleMenu').hidden = !open;
-  $('#styleToggle').setAttribute('aria-expanded', String(open));
-};
-
-$$('#styleMenu [data-style]').forEach((b) => {
-  b.onclick = () => {
-    document.documentElement.dataset.style = b.dataset.style;
-    try {
-      localStorage.setItem('ms-style', b.dataset.style);
-    } catch {}
-    $('#styleMenu').hidden = true;
-    $('#styleToggle').setAttribute('aria-expanded', 'false');
-    syncStyle();
-    $('#styleToggle').focus();
-  };
-});
-
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.theme-picker')) {
-    $('#styleMenu').hidden = true;
-    $('#styleToggle').setAttribute('aria-expanded', 'false');
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    $('#styleMenu').hidden = true;
-    $('#styleToggle').setAttribute('aria-expanded', 'false');
-  }
-});
-
-syncStyle();
 
 function syncTheme() {
   const dark = document.documentElement.dataset.theme === 'dark';
@@ -1464,5 +1768,9 @@ window.Misty = {
   get volume() {
     return state.volume;
   },
+  get mixSettings() {
+    return state.mixSettings;
+  },
+  choose,
   validateBackup
 };

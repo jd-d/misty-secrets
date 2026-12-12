@@ -35,6 +35,14 @@ function loadWeightPrecision() {
   return 3;
 }
 
+function loadStockArtMode() {
+  try {
+    const saved = localStorage.getItem('ms-stock-art-mode');
+    if (saved === 'flavour' || saved === 'studio') return saved;
+  } catch {}
+  return 'photo';
+}
+
 const saved = loadNotebook();
 const balancePrefs =
   saved.balance && typeof saved.balance === 'object' ? saved.balance : { mode: 'classic', strength: 1, ceilings: {} };
@@ -52,6 +60,10 @@ export const state = {
   target: 6,
   volume: 10,
   edited: false,
+  autoScale: false,
+  stockFilter: 'all',
+  stockArtMode: loadStockArtMode(),
+  stockArtOverrides: new Map(),
   query: '',
   filter: 'all',
   sort: 'match',
@@ -82,13 +94,26 @@ export const hooks = {
 
 let toastTimer = null;
 
+// Toasts stay long enough to read (about 70 ms per character, 5-15 s), pause while hovered,
+// and close early on click or the × button.
 export function toast(text) {
   const el = $('#toast');
   if (!el) return;
-  el.textContent = text;
+  const hide = () => {
+    clearTimeout(toastTimer);
+    el.classList.remove('show');
+  };
+  const duration = Math.min(15000, Math.max(5000, String(text).length * 70));
+  el.innerHTML = `<span class="toast-text">${esc(text)}</span><button type="button" class="toast-close" aria-label="Dismiss message">×</button>`;
   el.classList.add('show');
+  el.onclick = hide;
+  el.onmouseenter = () => clearTimeout(toastTimer);
+  el.onmouseleave = () => {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hide, 2500);
+  };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
+  toastTimer = setTimeout(hide, duration);
 }
 
 export function persist() {
@@ -121,16 +146,19 @@ export function recipeArt(r) {
 }
 
 export function artTag(flavour, cls, alt) {
-  return typeof flavour === 'string' && /^[a-z0-9-]+$/.test(flavour)
+  return typeof flavour === 'string' && /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(flavour)
     ? `<img class="${cls}" src="art/${flavour}.webp" alt="${esc(alt)}" loading="lazy" width="768" height="768">`
     : '';
 }
 
 export function ingredientLink(id, label) {
   const i = ingredients[id];
-  return i?.productUrl && !(id === 0 && label === 'Neutral base 0 mg/ml')
-    ? `<a class="ingredient-link" href="${esc(i.productUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(i.linkNote)} · Le Petit Vapoteur · opens in a new tab">${esc(label ?? i.name)}&nbsp;<span aria-hidden="true">↗</span>${id < 2 ? ' <small>(comparable)</small>' : ''}</a>`
-    : esc(label ?? i?.name ?? '');
+  const text = label ?? i?.name ?? '';
+  const nameMarkup = `<span>${esc(text)}</span>`;
+  if (i?.productUrl && !(id === 0 && label === 'Neutral base 0 mg/ml')) {
+    return `${nameMarkup}<a class="ext-link" href="${esc(i.productUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(i.linkNote)} · Le Petit Vapoteur · opens in a new tab" aria-label="View ${esc(text)} on Le Petit Vapoteur">↗</a>${id < 2 ? ' <small>(comparable)</small>' : ''}`;
+  }
+  return nameMarkup;
 }
 
 export function dateOnly() {

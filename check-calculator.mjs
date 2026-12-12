@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { ingredients, SEED } from './dist/data.js';
+import fs from 'node:fs';
+import { flavourArt, ingredientIllustration, ingredients, recipeArtwork, SEED } from './dist/data.js';
+import { canComposeIngredient, INGREDIENT_MOTIFS, MOTIFS, renderIngredientCompositeSVG } from './dist/recipe-compositor.js';
 import {
+  autoScaleParts,
   calculate,
   defaultMixSettings,
   fitParts,
@@ -19,6 +22,7 @@ import {
   scaleTicks
 } from './dist/scale-rounding-engine.js';
 import {
+  axisContributors,
   estimateFlavour,
   flavourProfileGoals,
   profileTargetSummary,
@@ -222,7 +226,7 @@ assert.equal(exactlyMeasurable[0].boosterGrams, 0);
 console.log('Nearby scale plans preserve attainable targets, respect ingredient caps, and handle no-booster recipes.');
 
 const fullBatch = captureBenchState(
-  ingredients.slice(2).map((i) => ({ id: i.id, pct: Math.min(i.max, 0.9) * 0.81, role: 'flavour' })),
+  ingredients.slice(2, 18).map((i) => ({ id: i.id, pct: Math.min(i.max, 0.9) * 0.81, role: 'flavour' })),
   6,
   20,
   defaultMixSettings()
@@ -329,3 +333,114 @@ assert.equal(
   false
 );
 console.log('Backup schema validation and recipe naming checks passed.');
+
+SEED.ingredients.forEach((item, idx) => {
+  assert.equal(item.id, idx, `ingredient at index ${idx} has mismatched id ${item.id}`);
+  assert.ok(item.density >= 1.0 && item.density <= 1.3, `ingredient ${item.id} density out of range: ${item.density}`);
+  assert.ok(
+    item.advisedDosagePct === null || (Number.isFinite(item.advisedDosagePct) && item.advisedDosagePct > 0),
+    `ingredient ${item.id} has invalid advisedDosagePct: ${item.advisedDosagePct}`
+  );
+  if (item.type === 'Aroma concentrate' || item.type === 'Additive') {
+    assert.ok(
+      Number.isFinite(item.advisedDosagePct) && item.advisedDosagePct > 0,
+      `concentrate/additive ${item.id} missing advisedDosagePct`
+    );
+    assert.ok(
+      typeof item.advisedDosageNote === 'string' && item.advisedDosageNote.length > 0,
+      `concentrate/additive ${item.id} missing advisedDosageNote`
+    );
+  }
+  const artKey = flavourArt[item.id];
+  assert.ok(artKey, `missing flavourArt key for ingredient ${item.id}`);
+  const artPath = new URL(`./dist/art/${artKey}.webp`, import.meta.url);
+  assert.equal(fs.existsSync(artPath), true, `missing art file for ingredient ${item.id}: ${artPath.pathname}`);
+});
+console.log(`${SEED.ingredients.length} ingredient invariants and art files verified.`);
+
+for (const [id, artKey] of Object.entries(ingredientIllustration)) {
+  const artPath = new URL(`./dist/art/${artKey}.webp`, import.meta.url);
+  assert.equal(fs.existsSync(artPath), true, `missing flavour illustration for ingredient ${id}: ${artPath.pathname}`);
+}
+for (const item of SEED.ingredients) {
+  const flavoured = item.id > 1;
+  assert.equal(canComposeIngredient(item.id), flavoured, `ingredient ${item.id} composability should be ${flavoured}`);
+  if (flavoured) {
+    assert.ok(renderIngredientCompositeSVG(item.id).includes('<svg'), `ingredient ${item.id} should render a composed SVG`);
+  }
+}
+for (const [id, map] of Object.entries(INGREDIENT_MOTIFS)) {
+  for (const motifId of Object.keys(map)) assert.ok(MOTIFS[motifId], `ingredient ${id} maps unknown motif ${motifId}`);
+}
+for (const m of Object.values(MOTIFS)) {
+  assert.equal(fs.existsSync(new URL(`./dist/${m.src}`, import.meta.url)), true, `missing motif sprite ${m.src}`);
+}
+const composedSample = renderIngredientCompositeSVG(27);
+assert.ok(composedSample.includes('<svg') && composedSample.includes('viewBox="0 0 640 420"'), 'ingredient 27 SVG should use stock viewBox');
+console.log('Ingredient flavour illustrations and single-ingredient compositor checks passed.');
+
+// Carrier PG/VG mix ratio, autoScaleParts, and axisContributors
+near(ref.carrierMix.pgPct + ref.carrierMix.vgPct + ref.carrierMix.vegetolPct, 100);
+assert.ok(ref.carrierMix.pgPct > 55 && ref.carrierMix.vgPct < 45, 'Deep Cassis Astaire should be PG-leaning');
+const shortfillMix = calculate([{ id: 2, pct: 80, role: 'base' }], 3, 10, { ...defaultMixSettings(), baseNic: 0 });
+assert.ok(shortfillMix.valid && shortfillMix.carrierMix.vgPct > 55, '80% 40/60 shortfill should report >55% VG');
+
+const scaled = autoScaleParts(
+  [
+    { id: 16, pct: 30, locked: false },
+    { id: 7, pct: 20, locked: false },
+    { id: 10, pct: 10, locked: true }
+  ],
+  0,
+  40
+);
+near(scaled[0].pct, 40);
+near(scaled[1].pct, 10);
+near(scaled[2].pct, 10);
+assert.equal(scaled[0].locked, true);
+
+const contrib = axisContributors(originalProfile.amounts, 10);
+assert.equal(contrib.cassis[0].id, 16);
+assert.equal(contrib.cassis[0].sharePct, 100);
+assert.ok(contrib.cool.some((c) => c.id === 3) && contrib.cool.some((c) => c.id === 16));
+console.log('Carrier PG/VG mix, auto-scale parts, and flavour contributor attribution verified.');
+
+// Original hand-made art is protected: it must never be deleted or unmapped silently, even once the
+// compositor draws every recipe. Removing an entry here is a deliberate, owner-approved decision.
+const PROTECTED_ORIGINAL_ART = [
+  'recipe-preset-0-tropical-citrus-cooler',
+  'recipe-preset-1-tutti-frutti-lemonade',
+  'recipe-preset-2-blackcurrant-violet-candy',
+  'recipe-preset-3-banana-caramel-candy',
+  'recipe-preset-4-red-berry-ice',
+  'recipe-preset-5-bubblegum-banana-ice',
+  'recipe-preset-6-layered-tropical-orchard',
+  'recipe-preset-7-double-banana-bubblegum',
+  'recipe-preset-8-deep-red-berry-layers',
+  'recipe-preset-9-deep-cassis-astaire',
+  'recipe-preset-10-blackcurrant-bubblegum-fizz',
+  'flavour/ingredient-00-neutral-base',
+  'flavour/ingredient-01-nicotine-booster',
+  'flavour/ingredient-02-tropi-cool',
+  'flavour/ingredient-03-solubarome-menthol',
+  'flavour/ingredient-04-red-astaire',
+  'flavour/ingredient-05-aromea-piment',
+  'flavour/ingredient-06-citron-givre-concentrate',
+  'flavour/ingredient-07-pinkman',
+  'flavour/ingredient-08-banana-concentrate',
+  'flavour/ingredient-09-caramel',
+  'flavour/ingredient-10-bonbon-violette',
+  'flavour/ingredient-11-citron-givre-liquid',
+  'flavour/ingredient-12-aromea-cristaux-menthe',
+  'flavour/ingredient-13-citron-limette',
+  'flavour/ingredient-14-fraise-glacee',
+  'flavour/ingredient-15-bonbon-banane-liquid',
+  'flavour/ingredient-16-cassis-frais',
+  'flavour/ingredient-17-fogz-bubblegum',
+];
+const mappedOriginalArt = new Set([...Object.values(recipeArtwork), ...Object.values(ingredientIllustration)]);
+for (const key of PROTECTED_ORIGINAL_ART) {
+  assert.equal(fs.existsSync(new URL(`./dist/art/${key}.webp`, import.meta.url)), true, `protected original art deleted: dist/art/${key}.webp`);
+  assert.ok(mappedOriginalArt.has(key), `protected original art is no longer mapped in dist/data.js: ${key}`);
+}
+console.log(`${PROTECTED_ORIGINAL_ART.length} protected original art files present and mapped.`);

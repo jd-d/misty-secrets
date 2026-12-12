@@ -4,23 +4,55 @@ import { eligibleStrength, formatNicotine } from './calculator.js';
 import { tasteCeiling } from './balance-engine.js';
 import { $, $$, currentCalculation, esc, hooks, openModal, persist, state, toast, uid } from './state.js';
 
+export function siblingIngredients(id) {
+  const base = ingredients[id];
+  if (!base?.productGroup) return base ? [base] : [];
+  return ingredients.filter((item) => item.productGroup === base.productGroup);
+}
+
 export function ownVariants(id) {
   const i = ingredients[id];
-  const stored = state.saved.variants?.[id] || [];
-  const listed = i.listedStrengths || [];
-  const strengths = [...new Set([i.nic, ...listed, ...stored.map((v) => v.nic)])].sort((a, b) => a - b);
+  const siblings = siblingIngredients(id);
+  const siblingNics = new Set(siblings.map((s) => s.nic));
+  const stored = [];
+  for (const s of siblings) {
+    for (const v of state.saved.variants?.[s.id] || []) {
+      if (!stored.some((x) => Math.abs(x.nic - v.nic) < 0.0001)) stored.push(v);
+    }
+  }
+  const listed = siblings.flatMap((s) => s.listedStrengths || []);
+  const strengths = [...new Set([...siblings.map((s) => s.nic), ...listed, ...stored.map((v) => v.nic)])].sort((a, b) => a - b);
   return strengths.map((nic) => {
     const existing = stored.find((v) => Math.abs(v.nic - nic) < 0.0001);
-    const isDefault = nic === i.nic;
+    const isDefault = Math.abs(nic - i.nic) < 0.0001;
+    const siblingMatch = siblings.find((s) => s.id !== id && Math.abs(s.nic - nic) < 0.0001);
     return {
       ...existing,
-      key: existing?.key || (isDefault ? 'default' : 'listed-' + nic),
+      key: existing?.key && existing.key !== 'default' ? existing.key : isDefault ? 'default' : 'listed-' + nic,
       nic,
-      density: existing?.density ?? i.density,
-      owned: existing?.owned ?? false,
-      catalogue: listed.includes(nic) || isDefault
+      density: existing?.density ?? siblingMatch?.density ?? i.density,
+      owned: existing ? existing.owned : siblings.length > 1 && siblingNics.has(nic),
+      catalogue: listed.includes(nic) || siblingNics.has(nic),
+      siblingName: siblingMatch?.name || null
     };
   });
+}
+
+function saveGroupVariants(id, list) {
+  state.saved.variants ??= {};
+  for (const s of siblingIngredients(id)) {
+    state.saved.variants[s.id] = list.map((v) => {
+      const isOwnDefault = Math.abs(v.nic - s.nic) < 0.0001;
+      const baseKey = v.key === 'default' ? 'listed-' + v.nic : v.key;
+      return {
+        key: isOwnDefault ? 'default' : baseKey,
+        nic: v.nic,
+        density: v.density,
+        pg: v.pg,
+        owned: v.owned
+      };
+    });
+  }
 }
 
 export function strengthListingMarkup(i) {
@@ -36,16 +68,22 @@ export function strengthListingMarkup(i) {
 
 export function strengthOptions(p) {
   if (!state.strengthMode || !eligibleStrength(p.id)) return '';
+  const siblings = siblingIngredients(p.id);
+  const linkedNote =
+    siblings.length > 1
+      ? `<p class="micro">Linked cabinet bottles: ${siblings.map((s) => s.nic + ' mg/ml').join(', ')}.</p>`
+      : '';
   return `<div class="strength-options">
     <div class="strength-item-tip" data-strength-tip="${p.id}"></div>
     <details>
       <summary>Strengths &amp; inventory</summary>
       ${strengthListingMarkup(ingredients[p.id])}
+      ${linkedNote}
       <p class="micro">One variant per ingredient. Enter known alternatives in mg/ml; Mine means available to you. Equivalent flavour concentration is assumed.</p>
       ${ownVariants(p.id)
         .map(
           (v) =>
-            `<div class="variant-line"><span>${v.nic} mg/ml ${v.key === 'default' ? '· catalogue bottle' : ''}</span><label><input type="checkbox" data-own-id="${p.id}" data-own-key="${esc(v.key)}" ${v.owned ? 'checked' : ''}> Mine</label>${v.catalogue ? '' : `<button class="text-button" data-delete-variant="${p.id}" data-key="${esc(v.key)}" aria-label="Remove ${v.nic} mg/ml alternative">Remove</button>`}</div>`
+            `<div class="variant-line"><span>${v.nic} mg/ml ${v.key === 'default' ? '· this bottle' : v.siblingName ? '· in your cabinet' : ''}</span><label><input type="checkbox" data-own-id="${p.id}" data-own-key="${esc(v.key)}" ${v.owned ? 'checked' : ''}> Mine</label>${v.catalogue ? '' : `<button class="text-button" data-delete-variant="${p.id}" data-key="${esc(v.key)}" aria-label="Remove ${v.nic} mg/ml alternative">Remove</button>`}</div>`
         )
         .join('')}
       <button class="text-button" data-new-variant="${p.id}">＋ Enter an alternative strength</button>
@@ -60,8 +98,7 @@ export function bindStrengthOptions() {
       const key = el.dataset.ownKey;
       const list = ownVariants(id);
       list.find((v) => v.key === key).owned = el.checked;
-      state.saved.variants ??= {};
-      state.saved.variants[id] = list;
+      saveGroupVariants(id, list);
       persist();
       state.strengthUndo = null;
       renderStrengthSummary();
@@ -71,7 +108,7 @@ export function bindStrengthOptions() {
   $$('[data-delete-variant]').forEach((el) => {
     el.onclick = () => {
       const id = +el.dataset.deleteVariant;
-      state.saved.variants[id] = ownVariants(id).filter((v) => v.key !== el.dataset.key);
+      saveGroupVariants(id, ownVariants(id).filter((v) => v.key !== el.dataset.key));
       persist();
       state.strengthUndo = null;
       hooks.renderParts();
@@ -113,8 +150,7 @@ export function bindStrengthOptions() {
         }
         const density = different ? (pg * 1.036 + (100 - pg) * 1.262) / 100 : i.density;
         list.push({ key: uid(), nic, density, pg: different ? pg : i.pg, owned: $('#variantOwned').checked });
-        state.saved.variants ??= {};
-        state.saved.variants[id] = list;
+        saveGroupVariants(id, list);
         persist();
         state.strengthUndo = null;
         $('#modal').close();

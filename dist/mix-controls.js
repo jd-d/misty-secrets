@@ -6,9 +6,10 @@ import { $, $$, artTag, currentCalculation, esc, hooks, ingredientLink, openModa
 import { previewBenchSuggestion } from './mixing-bench.js';
 
 export function bindNicotineControls() {
-  $('#target').oninput = (e) => {
+  const applyTarget = (next) => {
+    if (!Number.isFinite(next)) return;
     state.strengthUndo = null;
-    state.target = +e.target.value;
+    state.target = Math.max(0, Math.min(20, next));
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
     if (fitted.changed) {
       state.parts = fitted.parts;
@@ -18,6 +19,10 @@ export function bindNicotineControls() {
     }
     hooks.renderWeights();
   };
+
+  $('#target').oninput = (e) => applyTarget(+e.target.value);
+  const num = $('#targetNum');
+  if (num) num.onchange = (e) => applyTarget(e.target.valueAsNumber);
 
   $('#nicotineLock').onchange = (e) => {
     const current = currentCalculation();
@@ -41,11 +46,16 @@ export function renderNicotineControls(result) {
   const { nicotineLocked, boosterAvailable, baseNic } = state.mixSettings;
   const input = $('#target');
   input.disabled = !nicotineLocked;
-  input.max = Math.max(8, Math.ceil(nicotineLocked ? state.target : (result.actual ?? 0)));
+  input.max = Math.max(16, Math.ceil(nicotineLocked ? state.target : (result.actual ?? 0)));
   const displayed = nicotineLocked ? state.target : (result.actual ?? 0);
   input.step = Math.abs(displayed * 2 - Math.round(displayed * 2)) > 1e-8 ? 'any' : '0.5';
   input.value = displayed;
   $('#targetText').textContent = formatNicotine(nicotineLocked ? state.target : result.actual);
+  const num = $('#targetNum');
+  if (num) {
+    num.disabled = !nicotineLocked;
+    num.value = displayed == null ? '' : +Number(displayed).toFixed(2);
+  }
   $('#nicotineLock').checked = nicotineLocked;
   $('#baseNic').value = baseNic;
 
@@ -69,13 +79,15 @@ export function renderNicotineControls(result) {
     slot.dataset.mode = mode;
     slot.innerHTML = `<div class="ingredient-row">
       <div>
-        ${artTag(flavourArt[1], 'mini-art', 'Booster illustration')}
+        ${artTag(flavourArt[1], ingredients[1]?.photoArt ? 'mini-art bottle-art' : 'mini-art', ingredients[1]?.photoArt ? 'Product photo of ' + ingredients[1].name : 'Booster illustration')}
         <h3>${ingredientLink(1)}</h3>
         <small id="boosterDetail"></small>
       </div>
-      <label class="percent">
-        <input id="boosterPct" class="number" type="number" min="0" step="any" aria-label="Booster percentage" ${nicotineLocked ? 'readonly' : ''}> %
-      </label>
+      <div class="ingredient-amounts">
+        <label class="percent">
+          <input id="boosterPct" class="number" type="number" min="0" step="any" aria-label="Booster percentage" ${nicotineLocked ? 'readonly' : ''}> %
+        </label>
+      </div>
       <button id="removeBooster" class="remove" aria-label="Remove booster">×</button>
       <div class="slider-wrap" ${nicotineLocked ? 'hidden' : ''}>
         <input id="boosterRange" type="range" min="0" step="any" aria-label="Booster amount">

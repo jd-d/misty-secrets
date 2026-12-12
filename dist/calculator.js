@@ -92,6 +92,7 @@ export function calculate(ps, target, volume, settings = defaultMixSettings(), i
       hypothetical: !!r.hypothetical
     }));
 
+  let carrierMix = null;
   if (valid) {
     const baseName = baseNic === ingList[0].nic ? ingList[0].name : 'Neutral base 0 mg/ml';
     if (base > 1e-8) {
@@ -116,6 +117,30 @@ export function calculate(ps, target, volume, settings = defaultMixSettings(), i
         role: nicotineLocked ? 'Auto-balanced booster' : 'Manual booster'
       });
     }
+    let pgMl = 0;
+    let vgMl = 0;
+    let vegetolMl = 0;
+    for (const r of result) {
+      const ing = ingList[r.id];
+      if (!ing || r.ml <= 0) continue;
+      const pg = Number.isFinite(ing.pg) ? ing.pg : Number.isFinite(ing.vg) || Number.isFinite(ing.vegetol) ? 0 : 100;
+      const vg = Number.isFinite(ing.vg) ? ing.vg : 0;
+      const vegetol = Number.isFinite(ing.vegetol) ? ing.vegetol : 0;
+      const sum = pg + vg + vegetol;
+      if (sum > 0) {
+        pgMl += r.ml * (pg / sum);
+        vgMl += r.ml * (vg / sum);
+        vegetolMl += r.ml * (vegetol / sum);
+      }
+    }
+    const totalCarrier = pgMl + vgMl + vegetolMl;
+    if (totalCarrier > 1e-9) {
+      carrierMix = {
+        pgPct: (pgMl / totalCarrier) * 100,
+        vgPct: (vgMl / totalCarrier) * 100,
+        vegetolPct: (vegetolMl / totalCarrier) * 100
+      };
+    }
   }
 
   return {
@@ -126,6 +151,7 @@ export function calculate(ps, target, volume, settings = defaultMixSettings(), i
     used,
     min,
     max,
+    carrierMix,
     totalG: result.reduce((a, r) => a + r.g, 0),
     actual: valid ? Math.max(0, (nicotine + base * baseNic + booster * boosterNic) / volume) : null
   };
@@ -136,6 +162,26 @@ export function balanceInputs(ps) {
     ...p,
     pct: Number.isFinite(balanceBasePct) ? balanceBasePct : p.pct
   }));
+}
+
+export function autoScaleParts(ps, index, newPct) {
+  const clean = balanceInputs(ps);
+  const targetPct = Math.max(0, Math.min(100, newPct));
+  const oldTotal = clean.reduce((sum, p) => sum + p.pct, 0);
+  const lockedOther = clean.reduce((sum, p, n) => (n !== index && p.locked ? sum + p.pct : sum), 0);
+  const clampedPct = Math.min(targetPct, Math.max(0, 100 - lockedOther));
+  const freeOther = clean.reduce((sum, p, n) => (n !== index && !p.locked ? sum + p.pct : sum), 0);
+  const desiredRemaining = Math.max(0, Math.min(100, oldTotal) - clampedPct - lockedOther);
+  const scale =
+    freeOther > 1e-9
+      ? Math.min((100 - clampedPct - lockedOther) / freeOther, desiredRemaining / freeOther)
+      : 0;
+  return clean.map((p, n) => {
+    if (n === index) return { ...p, pct: clampedPct, desiredPct: clampedPct, locked: true };
+    if (p.locked || freeOther <= 1e-9) return p;
+    const pct = Math.max(0, p.pct * scale);
+    return { ...p, pct, desiredPct: pct };
+  });
 }
 
 export function fitParts(ps, target, volume, settings, strengthMode = false, ingList = ingredients) {
@@ -252,7 +298,7 @@ export function validMixSettings(s) {
 export function validParts(ps, ingList = ingredients) {
   return (
     Array.isArray(ps) &&
-    ps.length <= 16 &&
+    ps.length <= Math.max(16, ingList.length - 2) &&
     new Set(ps.map((p) => p.id)).size === ps.length &&
     ps.every(
       (p) =>
