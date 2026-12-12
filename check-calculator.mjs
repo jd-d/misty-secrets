@@ -56,6 +56,26 @@ assert.equal(calculate([{ id: 2, pct: 75, role: 'test' }], 6, 10, defaultMixSett
 assert.equal(calculate([], 8, 10, defaultMixSettings()).actual, 8);
 console.log(`${checks} recipe/strength/batch combinations verified; reference weights and infeasible mix checks passed.`);
 
+// Resting time comes from the ingredients: ready liquids, shortfills and additives need none.
+{
+  const { restDays, restLabel, fitsRestTier } = await import('./dist/rest-time.js');
+  const byId = (id) => SEED.recipes.find((r) => r.id === id);
+  assert.equal(restLabel(byId('preset-21').parts), 'Shake and vape');
+  assert.deepEqual(restDays(byId('preset-28').parts), { min: 7, max: 15 }, 'MacDiyer banana sets Banana Ice');
+  assert.equal(restLabel(byId('preset-24').parts), 'Ready now, better after up to 5 days');
+  assert.equal(fitsRestTier(byId('preset-28'), '7'), false);
+  assert.equal(fitsRestTier(byId('preset-28'), 'any'), true);
+  const shakeAndVape = SEED.recipes.filter((r) => fitsRestTier(r, 'none'));
+  for (const r of shakeAndVape) {
+    assert.ok(r.parts.every((p) => !ingredients[p.id].maturationTime), `${r.name} has no aroma that needs resting`);
+  }
+  for (const r of SEED.recipes.filter((x) => x.research && x.researchNote)) {
+    const m = r.researchNote.match(/Rest(?: it)? (\d+)–(\d+) days/);
+    if (m) assert.deepEqual([+m[1], +m[2]], Object.values(restDays(r.parts)), `${r.name}: note's resting time matches its ingredients`);
+  }
+  console.log(`Resting time: ${shakeAndVape.length} shake-and-vape recipes; research notes agree with their ingredients.`);
+}
+
 // Nicotine floor: a locked target below a recipe's floor must never silently empty the recipe.
 {
   const settings = defaultMixSettings();

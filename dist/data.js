@@ -1365,9 +1365,9 @@ export const SEED = {
       complexity: 3,
       profile: 'Iced strawberry, raspberry, cherry',
       why: 'ELFLIQ strawberry carries the prefilled cold and ester core; Pulp adds furaneol and damascenone realism; Pinkman adds raspberry ketone and acids',
-      weakness: 'Ready liquids only, so the strawberry can dominate; taste within 1–2 days',
-      settle: '1–2 days',
-      researchNote: 'Result per mL: WS-23 16.7, sweetener 4.2, acids 5.5, nicotine 9 (salts plus freebase). This is the closest of the five to a real Elf Bar profile. Ready liquids only, so vape it within 1–2 days.',
+      weakness: 'Ready liquids only, so the strawberry can dominate',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 16.7, sweetener 4.2, acids 5.5, nicotine 9 (salts plus freebase). This is the closest of the five to a real Elf Bar profile. Ready liquids only, so there is nothing to rest: shake well and vape.',
       parts: [
         { id: 14, pct: 45, role: 'Hero and cold engine' },
         { id: 29, pct: 30, role: 'Cherry support plus realism' },
@@ -1385,7 +1385,7 @@ export const SEED = {
       why: 'Heisenberg hero with a cooperative blackcurrant vector, Pulp for cold and damascenone, candy floss chassis and a violet trace',
       weakness: 'The violet must stay below recognition; leave it out if you can name it',
       settle: '3–5 days',
-      researchNote: "Result per mL: WS-23 6.5, WS-3 1.0, menthol 1.3. That cold is close to the 7.3 mg level that gave Tackett's gains. The counted flavour (8 mg/mL) understates it: the Dutch concentrate filing shows that Heisenberg's French entry leaves out its traces. Rest it 3–5 days because of the concentrate.",
+      researchNote: "Result per mL: WS-23 6.5, WS-3 1.0, menthol 1.3. That cold is close to the 7.3 mg level that gave Tackett's gains. The counted flavour (8 mg/mL) understates it: the Dutch concentrate filing shows that Heisenberg's French entry leaves out its traces. Rest it 3–7 days because of the blackcurrant concentrate.",
       parts: [
         { id: 20, pct: 55, role: 'Hero' },
         { id: 29, pct: 30, role: 'Cold engine plus dark fruit' },
@@ -1405,7 +1405,7 @@ export const SEED = {
       why: 'ELFLIQ peach hero; Pulp furaneol and damascenone turn candy peach towards real fruit; Fruizee mango and lemon oil add identity and freshness',
       weakness: 'ELFLIQ peach leans on candy lactone; the lemon keeps it honest',
       settle: '2–3 days',
-      researchNote: 'Result per mL: WS-23 15.1, sweetener 3.7, counted flavour 17.1, about 8.2 mg nicotine. Tuned for flavour rather than strength: the base is down to 2%, with more peach and mango in its place. Rest 2–3 days.',
+      researchNote: 'Result per mL: WS-23 15.1, sweetener 3.7, counted flavour 17.1, about 8.2 mg nicotine. Tuned for flavour rather than strength: the base is down to 2%, with more peach and mango in its place. Rest 3–5 days for the mango aroma.',
       parts: [
         { id: 31, pct: 62, role: 'Hero and cold' },
         { id: 29, pct: 12, role: 'Peach and mango realism' },
@@ -1443,7 +1443,7 @@ export const SEED = {
       why: 'Cirkus watermelon hero; ELFLIQ supplies the ester core, cis-3-hexenol green note and cold; Pulp adds cold with little flavour of its own; lime and candy floss for contrast and chassis',
       weakness: 'Above the advised 15% for the watermelon aroma; if it tastes perfumey, drop it back to 15–17%',
       settle: '1–2 days',
-      researchNote: 'Result per mL: WS-23 11.1, sweetener 5.9, counted flavour 36.8, about 6.7 mg nicotine. Tuned for flavour rather than strength: the base is down from 51% to 21%, and 25% Pulp Cerise Glacée carries the cold without crowding the watermelon. Rest 1–2 days.',
+      researchNote: 'Result per mL: WS-23 11.1, sweetener 5.9, counted flavour 36.8, about 6.7 mg nicotine. Tuned for flavour rather than strength: the base is down from 51% to 21%, and 25% Pulp Cerise Glacée carries the cold without crowding the watermelon. Rest 2–5 days for the candy floss aroma.',
       parts: [
         { id: 22, pct: 20, role: 'Hero' },
         { id: 14, pct: 25, role: 'Ester, green and cold engine' },
@@ -1482,7 +1482,7 @@ export const SEED = {
       why: 'Red Astaire hero; Cirkus blackcurrant identity; a little natural strawberry borrowed for juiciness, after Wright',
       weakness: 'The coolest of the concentrate blends, with a minty edge',
       settle: '5–7 days',
-      researchNote: 'The coolest of these five: about 4 mg/mL of menthol from Red Astaire and the blackcurrant aroma. Rest 5–7 days.',
+      researchNote: 'The coolest of these five: about 4 mg/mL of menthol from Red Astaire and the blackcurrant aroma. Rest 3–7 days.',
       parts: [
         { id: 4, pct: 8, role: 'Hero' },
         { id: 24, pct: 8, role: 'Dark-fruit identity' },
@@ -1501,7 +1501,7 @@ export const SEED = {
       why: 'MacDiyer candy banana core; Banana Flambé adds the cooked, ripe dimension candy banana lacks; candy floss chassis; half-dose menthol for ice',
       weakness: 'Slow to settle; give it a full week or two',
       settle: '7–14 days',
-      researchNote: "Rest 7–14 days, the longest of the ten, because MacDiyer's banana is slow to settle.",
+      researchNote: "Rest 7–15 days, the longest of the research blends, because MacDiyer's banana is slow to settle.",
       parts: [
         { id: 8, pct: 5, role: 'Candy-banana core' },
         { id: 18, pct: 4, role: 'Ripeness' },
@@ -1520,7 +1520,7 @@ export const SEED = {
       why: 'Tropi Cool shortfill carries the structure; Fruizee sharpens tropical into mango; Lemon Ice adds fizz and contrast',
       weakness: 'Citrus fades; best within about a month',
       settle: '2–3 days',
-      researchNote: 'Rest 2–3 days. Best within about a month (citrus).',
+      researchNote: 'Rest 3–5 days for the mango aroma. Best within about a month (citrus).',
       parts: [
         { id: 2, pct: 50, role: 'Body' },
         { id: 28, pct: 4, role: 'Identity' },
@@ -1538,11 +1538,67 @@ export const SEED = {
       why: 'FOGZ candy core; natural strawberry pulls the bubblegum towards fruit; Lemon Ice adds the fresh counterpoint a candy core needs',
       weakness: 'FOGZ already contains sucralose; add no extra sweetener',
       settle: '1–3 days',
-      researchNote: "Rest 1–3 days. One caveat: FOGZ contains sucralose. The research found its benefit is small and depends on the device, and it may break down when heated. It's fine as an ingredient, just don't add extra sweetener to this one.",
+      researchNote: "Ready straight away, better after up to 5 days. One caveat: FOGZ contains sucralose. The research found its benefit is small and depends on the device, and it may break down when heated. It's fine as an ingredient, just don't add extra sweetener to this one.",
       parts: [
         { id: 17, pct: 45, role: 'Candy core' },
         { id: 26, pct: 4, role: 'Realism against the candy' },
         { id: 21, pct: 3, role: 'Counterpoint' }
+      ]
+    },
+    {
+      id: 'preset-31',
+      name: 'Strawberry Banana Ice',
+      style: 'Simple',
+      research: true,
+      match: 93,
+      complexity: 3,
+      profile: 'Iced strawberry, banana candy, a vanilla hint',
+      why: 'ELFLIQ strawberry carries the prefilled cold, esters, green note and ethyl maltol; LPV banana adds isoamyl acetate candy; a little Cirkus Sweet gives a vanilla chassis under the banana',
+      weakness: 'Banana candy can turn loud; drop LPV Bonbon Banane to 30% if it does',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 12.5, sweetener 5.2, acids 6.3, counted flavour 45.8, nicotine about 8.2. The closest of the shake-and-vape blends to a real prefilled profile. Ready liquids only, so there is nothing to rest: shake well and vape.',
+      parts: [
+        { id: 14, pct: 55, role: 'Hero and cold engine' },
+        { id: 15, pct: 40, role: 'Banana candy' },
+        { id: 23, pct: 5, role: 'Vanilla chassis' }
+      ]
+    },
+    {
+      id: 'preset-32',
+      name: 'Peach Cherry Ice',
+      style: 'Simple',
+      research: true,
+      match: 91,
+      complexity: 3,
+      profile: 'Iced peach, dark cherry, a squeeze of lemon',
+      why: 'ELFLIQ peach hero and cold; Pulp furaneol and damascenone pull candy peach towards real fruit; Curieux lemon oil keeps it fresh',
+      weakness: 'The coldest of the shake-and-vape blends; swap 10% of the Pulp for Curieux if the cold is too much',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 17.5, sweetener 3.5, acids 2.0, nicotine about 9.4. Sweetener and acids sit right on the prefilled peach benchmark. Ready liquids only, so there is nothing to rest: shake well and vape.',
+      parts: [
+        { id: 31, pct: 60, role: 'Hero and cold' },
+        { id: 29, pct: 25, role: 'Cherry and realism' },
+        { id: 13, pct: 15, role: 'Fresh top note' }
+      ]
+    },
+    {
+      id: 'preset-33',
+      name: 'Cassis Lemonade Ice',
+      style: 'Layered',
+      research: true,
+      match: 89,
+      complexity: 4,
+      profile: 'Blackcurrant lemonade, cold, a trace of violet',
+      why: 'Cirkus Cassis hero; ELFLIQ strawberry lends juiciness, ethyl maltol and cold without taking over; Curieux makes it a lemonade; Pulp deepens it; a trace of violet is the classic cassis pairing',
+      weakness: 'Lighter on sweetness than a prefilled vape; that suits a lemonade, but add 5% Cirkus Sweet if you want it rounder',
+      settle: 'Shake and vape',
+      researchNote: "Result per mL: WS-23 9.0 (near the 7.3 mg level that gave Tackett's gains), sweetener 2.1, acids 2.7, nicotine about 7.6. Without the ELFLIQ it had a quarter of this sweetness. Ready liquids only, so there is nothing to rest: shake well and vape.",
+      parts: [
+        { id: 16, pct: 40, role: 'Hero' },
+        { id: 14, pct: 25, role: 'Borrowed juiciness and cold' },
+        { id: 13, pct: 17, role: 'Lemonade' },
+        { id: 29, pct: 15, role: 'Depth and cold' },
+        { id: 10, pct: 3, role: 'Violet trace' }
       ]
     }
   ]

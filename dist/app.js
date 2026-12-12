@@ -10,6 +10,7 @@ import {
 } from './data.js';
 import { StrengthEngine } from './strength-engine.js';
 import { clearBenchNotices, noteAutoScale, renderBenchNotice } from './bench-notice.js';
+import { fitsRestTier, restDays, restLabel, restTiers } from './rest-time.js';
 import {
   autoScaleParts,
   balanceInputs,
@@ -226,6 +227,7 @@ function card(r, compact = false) {
     </div>
     <h3>${esc(r.name)}</h3>
     ${r.parts.some((p) => p.hypothetical) ? '<span class="pill">Hypothetical variants</span>' : ''}
+    <span class="pill rest-pill${restDays(r.parts).max === 0 ? ' rest-now' : ''}">${esc(restLabel(r.parts))}</span>
     <p>${esc(r.profile)}</p>
     <div class="card-bottom">
       <span class="match">${r.match != null ? r.match + '% profile match' : 'Your creation'}</span>
@@ -462,7 +464,7 @@ function renderLab() {
           <div class="eyebrow">Behind the blend</div>
           <p>${esc(state.selected.why || 'A little of what you love, blended your way.')}</p>
           <p><strong>Flavour watch:</strong> ${esc(state.selected.weakness || 'Let your tasting notes tell the story.')}</p>
-          <span class="pill">Taste again in ${esc(state.selected.settle || '1-3 days')}</span>
+          <span class="pill">${restDays(state.parts).max === 0 ? 'Shake and vape: no resting needed' : esc(restLabel(state.parts)) + ' before tasting'}</span>
           <button id="record" class="text-button">Start a tasting note ↗</button>
         </div>
       </div>
@@ -1122,6 +1124,11 @@ function saveRecipe() {
 }
 
 function filteredRecipes() {
+  return recipesBeforeRest().filter((r) => fitsRestTier(r, state.rest));
+}
+
+/** Search and the type filter, before the resting-time chips (the chips show counts from this list). */
+function recipesBeforeRest() {
   const q = state.query.toLowerCase();
   return allRecipes()
     .filter((r) => (r.name + ' ' + r.profile).toLowerCase().includes(q))
@@ -1146,9 +1153,30 @@ function filteredRecipes() {
 function renderCollectionGrid() {
   const grid = $('#collectionGrid');
   if (!grid) return;
+  renderRestChips();
   const list = filteredRecipes();
   grid.innerHTML = list.map((r) => card(r)).join('') || '<p class="no-results">No recipes here yet. Try another filter.</p>';
   bindCards();
+}
+
+function renderRestChips() {
+  const slot = $('#restChips');
+  if (!slot) return;
+  const base = recipesBeforeRest();
+  slot.innerHTML =
+    '<span class="field-label">Resting time</span>' +
+    restTiers
+      .map((t) => {
+        const count = base.filter((r) => fitsRestTier(r, t.id)).length;
+        return `<button type="button" class="rest-chip" data-rest="${t.id}" aria-pressed="${state.rest === t.id}">${t.label} <span>${count}</span></button>`;
+      })
+      .join('');
+  slot.querySelectorAll('[data-rest]').forEach((b) => {
+    b.onclick = () => {
+      state.rest = b.dataset.rest;
+      renderCollectionGrid();
+    };
+  });
 }
 
 function renderCollection() {
@@ -1174,6 +1202,7 @@ function renderCollection() {
       </select>
       <button id="newBlend" class="primary">＋ A blank canvas</button>
     </div>
+    <div id="restChips" class="rest-chips" role="group" aria-label="Filter by resting time"></div>
     <div id="collectionGrid" class="collection-grid"></div>
     <p class="micro" style="margin-top:25px">Profile match is a playful score for the collection’s berry, cooling and candy flavour theme. Complexity describes the blend, not its quality.</p>`;
 

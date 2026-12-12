@@ -66,6 +66,7 @@ export const state = {
   stockArtOverrides: new Map(),
   query: '',
   filter: 'all',
+  rest: 'any',
   sort: 'match',
   mixingUnit: loadMixingUnit(),
   weightPrecision: loadWeightPrecision(),

@@ -187,6 +187,18 @@ try {
   await page.goBack();
   assert.equal(new URL(page.url()).hash, '#stock', 'browser Back should return to #stock in one step');
 
+  // 8a. Resting-time chips: "Shake & vape" lists only recipes made of ready liquids.
+  await page.goto(baseUrl + '/#collection', { waitUntil: 'networkidle' });
+  await page.locator('#recipeSearch').fill('');
+  await page.locator('#recipeSearch').dispatchEvent('input');
+  await page.locator('#recipeFilter').selectOption('all');
+  await page.locator('[data-rest="none"]').click();
+  const shakeCards = await page.locator('#collectionGrid .recipe-card h3').allTextContents();
+  assert.ok(shakeCards.includes('Strawberry Raspberry Cherry Ice') && shakeCards.includes('Cassis Lemonade Ice'), `shake-and-vape list: ${shakeCards}`);
+  assert.ok(!shakeCards.includes('Banana Ice'), 'Banana Ice needs a week or more');
+  assert.equal(await page.locator('[data-rest="none"] span').textContent(), String(shakeCards.length), 'chip count matches the cards');
+  await page.locator('[data-rest="any"]').click();
+
   // 8b. Nicotine floor: a recipe whose salts sit above the 6 mg target opens whole with the lock off,
   // and a locked target below its floor stops at the floor instead of emptying the recipe.
   await page.goto(baseUrl + '/#collection', { waitUntil: 'networkidle' });

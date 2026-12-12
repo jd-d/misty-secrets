@@ -95,3 +95,9 @@
 - **Flavour-twin swap in flexible volume:** allowed; it keeps the current bottle size (`state.volume`) and volume mode.
 - **`check-lab-browser.mjs`** (part of `npm run test:browser`): clicks every preset twin swap and checks it against amounts recomputed from `dist/data.js` (other rows unchanged, nicotine on target, shrink only when nothing more fits, field values, exact round trips), plus flexible and unlocked-nicotine swaps, both reset cases, chip focus after a pointer move, toast close and flip labels. `window.Misty` exposes `choose` and `mixSettings` for it.
 - **Floor clamp below the base strength (merge into PR #15):** `applyTarget` in `dist/mix-controls.js` and `resetToFullRecipe()` also stop a locked target at the floor when it sits below what even the base alone allows (e.g. 3 mg with a 6 mg base). `fitParts()` gives up unchanged there, so `fitEmptiesRecipe()` never fired and the mix stayed invalid; the existing "Nicotine stopped at" notice now explains it.
+
+## 2026-12-12 — Resting time from ingredients, and shake-and-vape research blends
+
+- **Derived resting time** (`dist/rest-time.js`): `restDays(parts)` takes the longest `maturationTime` of a recipe's aroma concentrates. Ready liquids, salts, shortfills and additives count as 0, being already matured. Recipe cards and the lab use `restLabel()` ("Shake and vape", "Ready now, better after up to N days" or "Rest A–B days"). The per-recipe `settle` string is no longer displayed; it stays in the data only for older backups.
+- **Recipes filter:** chips under the toolbar (`#restChips`, `state.rest`): Any, Shake & vape, Up to 5 days, Up to a week. Each count reflects the current search and type filter.
+- **Presets 31–33** (Strawberry Banana Ice, Peach Cherry Ice, Cassis Lemonade Ice) use ready liquids only. `check-calculator.mjs` asserts that every research note's "Rest A–B days" matches its ingredients, so update the note whenever you change a recipe's aromas.

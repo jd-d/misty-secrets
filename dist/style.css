@@ -650,3 +650,13 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;f
 .bench-notice-actions button:focus-visible{outline:2px solid var(--alert-ink);outline-offset:2px}
 @media (max-width:1120px){.bench-notices{margin-left:22px;margin-right:22px}}
 @media (max-width:600px){.bench-notices{margin:14px 16px 0}.bench-notice{padding:12px 14px}}
+
+/* ---------- Resting-time filter chips and card label ---------- */
+.rest-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 22px}
+.rest-chips .field-label{margin:0 4px 0 0}
+.rest-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--ink);font:500 13px var(--sans);cursor:pointer}
+.rest-chip span{font:600 11px var(--mono);color:var(--muted)}
+.rest-chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.rest-chip[aria-pressed=true] span{color:var(--on-green);opacity:.85}
+.rest-chip:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rest-pill.rest-now{background:var(--lime);color:var(--ink)}
