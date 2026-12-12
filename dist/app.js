@@ -334,6 +334,13 @@ function refreshLabBanner() {
   if (markup) header.insertAdjacentHTML('beforeend', markup);
 }
 
+function researchNoteHtml() {
+  const note = state.selected.researchNote;
+  if (!note) return '';
+  const label = state.edited ? 'Research note · for the original recipe' : 'Research note';
+  return `<aside class="research-note" aria-label="Research note"><span class="field-label">${label}</span><p>${esc(note)}</p></aside>`;
+}
+
 function renderLab() {
   const quick = quickPickRecipes();
   const liveRecipe = { ...state.selected, parts: state.parts };
@@ -364,6 +371,7 @@ function renderLab() {
           <p>${esc(state.selected.profile)}</p>
           ${labHeaderMedia(liveRecipe)}
         </div>
+        ${researchNoteHtml()}
 
         <div class="controls">
           <div class="nicotine-controls">
@@ -1056,7 +1064,8 @@ function filteredRecipes() {
         (state.filter === 'favs' && state.saved.favs.includes(r.id)) ||
         (state.filter === 'custom' && r.id.startsWith('custom-')) ||
         (state.filter === 'simple' && r.style === 'Simple') ||
-        (state.filter === 'layered' && r.style === 'Layered')
+        (state.filter === 'layered' && r.style === 'Layered') ||
+        (state.filter === 'research' && r.research)
     )
     .sort((a, b) =>
       state.sort === 'name'
@@ -1088,6 +1097,7 @@ function renderCollection() {
         <option value="favs">My favourites</option>
         <option value="simple">Simple blends</option>
         <option value="layered">Layered blends</option>
+        <option value="research">Research blends</option>
         <option value="custom">My creations</option>
       </select>
       <select id="recipeSort" class="select" aria-label="Sort recipes">

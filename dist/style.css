@@ -615,3 +615,8 @@ dialog .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;f
 }
 @media (min-width:861px){.result-dock{display:none!important}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.research-note{margin:18px 26px 0;padding:14px 18px;border:1px solid var(--line);border-left:3px solid var(--green);border-radius:var(--r);background:var(--soft)}
+.research-note .field-label{margin-bottom:6px}
+.research-note p{margin:0;font-size:13px;line-height:1.55;color:var(--ink)}
+@media (max-width:1120px){.research-note{margin-left:22px;margin-right:22px}}
+@media (max-width:600px){.research-note{margin:14px 16px 0;padding:12px 14px}}

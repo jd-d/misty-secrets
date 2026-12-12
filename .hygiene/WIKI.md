@@ -76,3 +76,9 @@
 - **Fit rule (`fitSwap()`):** only the swapped row may shrink to fit; all other rows keep their amounts and lock state. Aroma -> premix often cannot fit at full strength (e.g. 12% aroma wants 80% premix); the toast reports the share of flavour strength kept.
 - **Lossless round trip:** the swapped row stores `swappedFrom` (original row + produced pct). Swapping straight back with the amount untouched restores the original exactly; after an edit it converts afresh.
 - **Nicotine floor:** swapping a 0 mg shortfill for aroma lets nicotine-bearing base fill its space, which can push the minimum nicotine above target (Cherry Red Astaire Chill at 6 mg). The swap is refused with an explanatory toast instead of silently changing nicotine.
+
+## 2026-12-12 — Research blends (preset-21 to preset-30)
+
+- **What:** ten presets flagged `research: true`, listed under the Recipes filter "Research blends" (`filteredRecipes()` in `dist/app.js`). 21–25 use ready liquids, 26–28 use concentrates plus base/booster only, and 29–30 allow shortfills.
+- **Basis:** the e-liquid flavour deep-research report (hero plus at most two supports, a trace odd note, a green or tart lift, a sweet-brown chassis, judging in the aerosol), plus regulator composition data. ANSES (France, data.gouv.fr "Produits du tabac et produits connexes déclarés sur le marché français") gave per-mL profiles of the owner's products and medians for about 6,500 prefilled products: WS-23 about 22 mg/mL in almost every flavour, ethyl maltol 3–8, acids 1.5–5.5. RIVM (NL) concentrate filings fill traces that the French entries mask.
+- **Research note:** an optional `researchNote` string on a recipe renders as `.research-note` (`researchNoteHtml()`) between `.panel-header` and `.controls` in `renderLab()`. Once the bench is edited, the label reads "for the original recipe".

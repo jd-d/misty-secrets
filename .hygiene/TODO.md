@@ -36,3 +36,7 @@ All flavoured ingredients (ids 2-31) and all 21 presets now compose from the 22-
 - Extend `check-browser.mjs` to assert composed SVG rendering across `#lab` (`.panel-header.has-banner`), `#collection` (`.composed-card-art`), and `#journal` (`.journal-icon`) on both desktop and mobile viewports.
 - Composition polish found during the 2026-12-10 review: tall heroes (mango, blueberries, strawberry pair) still touch the top edge of the `stock` card; Tropi Cool (mango + pineapple + lemon) is busy; on Cirkus Sweet the caramel sits in front of the tobacco leaf; strawberry as a similar-sized support can rise above the blackcurrant hero on `card`.
 - Evaluate optional offline "Option D" lighting harmonization passes only for select flagship presets if needed after the full motif kit is complete.
+
+## P2: Recipe Engine
+
+- Optional: a neutral WS-23 additive and an ethyl maltol additive in stock would let concentrate-only blends reach the prefilled cold and sweetness profile.
