@@ -13,7 +13,9 @@ export function bindNicotineControls() {
     delete state.benchNotices.clamp;
     state.target = Math.max(0, Math.min(20, next));
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
-    if (state.mixSettings.nicotineLocked && fitEmptiesRecipe(state.parts, fitted.parts)) {
+    const fittedCalc = calculate(fitted.parts, state.target, state.volume, state.mixSettings);
+    const belowFloor = !fittedCalc.valid && state.target < fittedCalc.min - 1e-8; // e.g. below the base's own strength
+    if (state.mixSettings.nicotineLocked && (fitEmptiesRecipe(state.parts, fitted.parts) || belowFloor)) {
       // Below this recipe's nicotine floor: stop at the floor rather than scaling every flavour away.
       const floor = calculate(state.parts, state.target, state.volume, state.mixSettings).min;
       state.benchNotices.clamp = { wanted: state.target, floor };

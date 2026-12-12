@@ -96,13 +96,26 @@ export const hooks = {
 
 let toastTimer = null;
 
+// Toasts stay long enough to read (about 70 ms per character, 5-15 s), pause while hovered,
+// and close early on click or the × button.
 export function toast(text) {
   const el = $('#toast');
   if (!el) return;
-  el.textContent = text;
+  const hide = () => {
+    clearTimeout(toastTimer);
+    el.classList.remove('show');
+  };
+  const duration = Math.min(15000, Math.max(5000, String(text).length * 70));
+  el.innerHTML = `<span class="toast-text">${esc(text)}</span><button type="button" class="toast-close" aria-label="Dismiss message">×</button>`;
   el.classList.add('show');
+  el.onclick = hide;
+  el.onmouseenter = () => clearTimeout(toastTimer);
+  el.onmouseleave = () => {
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hide, 2500);
+  };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
+  toastTimer = setTimeout(hide, duration);
 }
 
 export function persist() {
