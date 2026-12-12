@@ -6,6 +6,7 @@ import {
   autoScaleParts,
   calculate,
   defaultMixSettings,
+  fitEmptiesRecipe,
   fitParts,
   recipeBatchVolume,
   recipeNameKey,
@@ -54,6 +55,30 @@ assert.ok(Math.abs(ref.totalG - 11.306) < 0.001);
 assert.equal(calculate([{ id: 2, pct: 75, role: 'test' }], 6, 10, defaultMixSettings()).valid, false);
 assert.equal(calculate([], 8, 10, defaultMixSettings()).actual, 8);
 console.log(`${checks} recipe/strength/batch combinations verified; reference weights and infeasible mix checks passed.`);
+
+// Nicotine floor: a locked target below a recipe's floor must never silently empty the recipe.
+{
+  const settings = defaultMixSettings();
+  const heisenbergIce = SEED.recipes.find((r) => r.name === 'Heisenberg Blackcurrant Ice');
+  const at = (r, t) => fitParts(structuredClone(r.parts), t, 10, settings, false).parts;
+  assert.equal(fitEmptiesRecipe(heisenbergIce.parts, at(heisenbergIce, 6)), true, 'preset-13 cannot reach 6 mg with a 6 mg base');
+  assert.equal(fitEmptiesRecipe(heisenbergIce.parts, at(heisenbergIce, 8)), false);
+  assert.equal(fitEmptiesRecipe(cassis.parts, at(cassis, 6)), false);
+  const unlocked = { ...settings, nicotineLocked: false, boosterPct: 0 };
+  const whole = calculate(structuredClone(heisenbergIce.parts), 6, 10, unlocked);
+  assert.ok(whole.valid && whole.actual > 6, 'unlocked, the recipe mixes whole at its own strength');
+  let floorCases = 0;
+  for (const r of SEED.recipes) {
+    for (const volume of [10, 30, 100]) {
+      const fitted = fitParts(structuredClone(r.parts), 6, volume, settings, false).parts;
+      if (!fitEmptiesRecipe(r.parts, fitted)) continue;
+      floorCases++;
+      const c = calculate(structuredClone(r.parts), 6, volume, unlocked);
+      assert.ok(c.valid && c.rows.some((row) => row.id !== 0 && row.pct > 0), `${r.name} must mix whole when unlocked`);
+    }
+  }
+  console.log(`Nicotine floor: ${floorCases} preset/batch cases above 6 mg fall back to an unlocked whole recipe.`);
+}
 
 // Zero and sub-6 targets, manual booster, live nicotine and no-booster checks
 let parts = [{ id: 16, pct: 50, role: 'berry' }];

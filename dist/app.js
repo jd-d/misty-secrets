@@ -9,6 +9,7 @@ import {
   weightPrecisions
 } from './data.js';
 import { StrengthEngine } from './strength-engine.js';
+import { clearBenchNotices, noteAutoScale, renderBenchNotice } from './bench-notice.js';
 import {
   autoScaleParts,
   balanceInputs,
@@ -17,6 +18,7 @@ import {
   calculate,
   defaultMixSettings,
   estimatedGrams,
+  fitEmptiesRecipe,
   fitParts,
   formatNicotine,
   mixConflict,
@@ -78,7 +80,24 @@ import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-t
 import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js';
 
 function fit() {
+  if (state.autoUnlockedTarget != null) {
+    // The lock was only switched off for the previous recipe: restore the person's own target.
+    state.mixSettings = { ...state.mixSettings, nicotineLocked: true };
+    state.target = state.autoUnlockedTarget;
+    state.autoUnlockedTarget = null;
+  }
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
+  if (state.mixSettings.nicotineLocked && fitEmptiesRecipe(state.parts, result.parts)) {
+    // Locking would scale every flavour away (the recipe's nicotine floor is above the target).
+    // Unlock instead: the recipe mixes whole at its own strength, and relocking adopts that strength.
+    const wanted = state.target;
+    state.autoUnlockedTarget = wanted;
+    state.mixSettings = { ...state.mixSettings, nicotineLocked: false, boosterPct: 0 };
+    const c = calculate(state.parts, state.target, state.volume, state.mixSettings);
+    if (c.valid) state.target = c.actual;
+    return false; // the bench notice explains the unlock
+  }
+  if (result.changed) noteAutoScale(state.parts);
   state.parts = result.parts;
   if (result.changed) state.edited = true;
   return result.changed;
@@ -138,6 +157,7 @@ function choose(id) {
   const r = allRecipes().find((recipe) => recipe.id === id);
   if (!r) return;
   state.selected = r;
+  clearBenchNotices();
   if (r.mixSettings || validBatchVolume(r.volume)) {
     restoreMix(r);
   } else {
@@ -371,6 +391,7 @@ function renderLab() {
           <p>${esc(state.selected.profile)}</p>
           ${labHeaderMedia(liveRecipe)}
         </div>
+        <div id="benchNotice" class="bench-notices" aria-live="polite" hidden></div>
         ${researchNoteHtml()}
 
         <div class="controls">
@@ -459,6 +480,7 @@ function renderLab() {
     state.strengthUndo = null;
     resetBenchDraft();
     resetFlavourProfile();
+    clearBenchNotices();
     if (state.selected.mixSettings || validBatchVolume(state.selected.volume)) restoreMix(state.selected);
     state.parts = structuredClone(state.selected.parts);
     state.edited = false;
@@ -495,7 +517,7 @@ function ingredientRow(p, index) {
     </div>
     <button class="remove" data-remove="${index}" aria-label="Remove ${esc(i.name)}">×</button>
     <div class="slider-wrap">
-      <input type="range" data-range="${index}" aria-label="${esc(i.name)} amount" min="0" max="${i.max}" step="${i.max <= 2 ? '.01' : '.1'}" value="${p.pct}">
+      <input type="range" data-range="${index}" aria-label="${esc(i.name)} amount" min="0" max="${Math.max(i.max, p.pct)}" step="${i.max <= 2 ? '.01' : '.1'}" value="${p.pct}">
       <span class="taste-marker" data-taste-marker aria-hidden="true" hidden></span>
     </div>
     <div class="balance-settings">
@@ -772,6 +794,7 @@ function renderWeights({ preserveBenchDraft = false } = {}) {
   const c = currentCalculation();
   renderNicotineControls(c);
   renderMixBench(c, preserveBenchDraft);
+  renderBenchNotice(c);
   renderBatchScaleSlot();
   renderFlavourProfile(c);
 

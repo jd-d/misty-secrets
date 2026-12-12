@@ -1,21 +1,31 @@
 import { flavourArt, ingredients } from './data.js';
 import { StrengthEngine } from './strength-engine.js';
-import { calculate, fitParts, formatNicotine } from './calculator.js';
+import { calculate, fitEmptiesRecipe, fitParts, formatNicotine } from './calculator.js';
 import { mixSuggestions, rebalanceWithoutBooster } from './balance-engine.js';
 import { $, $$, artTag, currentCalculation, esc, hooks, ingredientLink, openModal, state, toast } from './state.js';
 import { previewBenchSuggestion } from './mixing-bench.js';
+import { noteAutoScale } from './bench-notice.js';
 
 export function bindNicotineControls() {
   const applyTarget = (next) => {
     if (!Number.isFinite(next)) return;
     state.strengthUndo = null;
+    delete state.benchNotices.clamp;
     state.target = Math.max(0, Math.min(20, next));
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
+    if (state.mixSettings.nicotineLocked && fitEmptiesRecipe(state.parts, fitted.parts)) {
+      // Below this recipe's nicotine floor: stop at the floor rather than scaling every flavour away.
+      const floor = calculate(state.parts, state.target, state.volume, state.mixSettings).min;
+      state.benchNotices.clamp = { wanted: state.target, floor };
+      state.target = floor;
+      hooks.renderWeights();
+      return;
+    }
     if (fitted.changed) {
+      noteAutoScale(state.parts);
       state.parts = fitted.parts;
       state.edited = true;
       hooks.renderParts();
-      toast('Unlocked flavour amounts adjusted to keep your nicotine target.');
     }
     hooks.renderWeights();
   };
@@ -31,6 +41,7 @@ export function bindNicotineControls() {
     }
     if (e.target.checked && current.valid) state.target = current.actual;
     state.mixSettings.nicotineLocked = e.target.checked;
+    state.autoUnlockedTarget = null;
     state.strengthUndo = null;
     hooks.renderWeights({ preserveBenchDraft: true });
   };
