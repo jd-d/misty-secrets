@@ -11,6 +11,7 @@ export function bindNicotineControls() {
     if (!Number.isFinite(next)) return;
     state.strengthUndo = null;
     delete state.benchNotices.clamp;
+    delete state.benchNotices.limit;
     state.target = Math.max(0, Math.min(20, next));
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
     const fittedCalc = calculate(fitted.parts, state.target, state.volume, state.mixSettings);
@@ -44,6 +45,7 @@ export function bindNicotineControls() {
     if (e.target.checked && current.valid) state.target = current.actual;
     state.mixSettings.nicotineLocked = e.target.checked;
     state.autoUnlockedTarget = null;
+    delete state.benchNotices.limit;
     state.strengthUndo = null;
     hooks.renderWeights({ preserveBenchDraft: true });
   };

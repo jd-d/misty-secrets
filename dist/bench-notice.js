@@ -93,6 +93,45 @@ function scaledNotice() {
   };
 }
 
+function limitNotice() {
+  const limit = state.benchNotices.limit;
+  if (!limit) return null;
+  const part = state.parts.find((p) => p.id === limit.id) ?? { id: limit.id };
+  const name = esc(effective(part).name);
+  const { target, volume, mixSettings } = state;
+  const asked = calculate(limit.wantedParts, target, volume, mixSettings);
+  const head = `You asked for ${pct(limit.wanted)} ${name}, but the bench stopped at ${pct(limit.got)}.`;
+  if (asked.used > volume + 1e-8 || !mixSettings.nicotineLocked) {
+    return {
+      title: `${name} stopped at ${pct(limit.got)}`,
+      body: `${head} At ${pct(limit.wanted)} the ingredients would no longer fit in the bottle.`,
+      tip: 'Reduce another ingredient or the booster to make room.'
+    };
+  }
+  const why =
+    target < asked.min - 1e-8
+      ? `the lowest strength this mix can reach would rise to ${mg(asked.min)}`
+      : `the highest strength this mix can reach would fall to ${mg(asked.max)}`;
+  return {
+    title: `${name} stopped at ${pct(limit.got)}`,
+    body: `${head} With the nicotine lock at ${mg(target)}, going further is impossible: ${why}.`,
+    actions: [{ id: 'unlock', label: `Switch off the nicotine lock and use ${pct(limit.wanted)}`, primary: true }],
+    unlock: () => {
+      const now = calculate(state.parts, target, volume, mixSettings);
+      let settings = { ...mixSettings, nicotineLocked: false, boosterPct: now.valid ? (now.booster / volume) * 100 : 0 };
+      if (!calculate(limit.wantedParts, target, volume, settings).valid) settings = { ...settings, boosterPct: 0 };
+      if (!calculate(limit.wantedParts, target, volume, settings).valid) return;
+      state.mixSettings = settings;
+      state.parts = structuredClone(limit.wantedParts);
+      state.autoUnlockedTarget = null;
+      state.edited = true;
+      delete state.benchNotices.limit;
+      hooks.renderParts();
+      hooks.renderWeights();
+    }
+  };
+}
+
 function invalidNotice(c) {
   if (c.valid) return null;
   return {
@@ -120,7 +159,7 @@ function noticeHtml(n, index) {
 export function renderBenchNotice(c) {
   const slot = $('#benchNotice');
   if (!slot) return;
-  const notices = [floorNotice(c), clampNotice(), scaledNotice(), invalidNotice(c)].filter(Boolean);
+  const notices = [floorNotice(c), clampNotice(), limitNotice(), scaledNotice(), invalidNotice(c)].filter(Boolean);
   const html = notices.map(noticeHtml).join('');
   slot.hidden = !notices.length;
   if (slot.dataset.html === html) return; // keep focus and avoid flicker while sliders move
@@ -132,6 +171,7 @@ export function renderBenchNotice(c) {
       if (action === 'reset') $('#reset')?.click();
       else if (action === 'fit') $('#fit')?.click();
       else if (action === 'restore') notices[+index].restore();
+      else if (action === 'unlock') notices[+index].unlock();
     };
   });
 }

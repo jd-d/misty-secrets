@@ -237,6 +237,26 @@ try {
   assert.ok(restored.target > 7 && restored.target <= 7.3, `restore should pick the recipe's top strength, got ${restored.target}`);
   assert.equal(await page.locator('#benchNotice').isHidden(), true, 'notice should clear once the recipe is whole');
 
+  // 8d. A slider edit stopped by the nicotine lock explains itself and can unlock to apply the full change.
+  await page.locator('.primary-nav [data-view="collection"]').click();
+  await page.locator('[data-load="preset-25"]').click();
+  await page.waitForSelector('#nicotineLock');
+  await page.locator('#nicotineLock').check();
+  await page.locator('#targetNum').fill('7');
+  await page.locator('#targetNum').dispatchEvent('change');
+  await page.locator('.ingredient-row[data-part-id="22"] input[data-pct]').fill('6');
+  await page.locator('.ingredient-row[data-part-id="22"] input[data-pct]').dispatchEvent('change');
+  await page.waitForSelector('#benchNotice:not([hidden])');
+  const stopped = await page.evaluate(() => window.Misty.parts.find((p) => p.id === 22).pct);
+  assert.ok(stopped > 15 && stopped < 16.5, `watermelon should stop near 15.7% at 7 mg, got ${stopped}`);
+  assert.ok(/stopped at/.test(await page.locator('#benchNotice').textContent()), 'slider stop should explain itself');
+  await page.locator('#benchNotice .primary-action').click();
+  const unlockedEdit = await page.evaluate(() => ({
+    pct: window.Misty.parts.find((p) => p.id === 22).pct,
+    locked: document.querySelector('#nicotineLock').checked
+  }));
+  assert.deepEqual(unlockedEdit, { pct: 6, locked: false }, 'unlock should apply the requested 6%');
+
   // 9. Mobile viewport overflow & stacked controls check
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [hash, selector] of [

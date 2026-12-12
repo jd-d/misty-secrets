@@ -644,6 +644,8 @@ function changePart(index, val, source) {
   if (!Number.isFinite(val)) return;
   val = Math.max(0, Math.min(100, val));
   const old = previousParts[index].pct;
+  // A blur re-fires "change" with the amount already applied; that must not dismiss the stop notice.
+  if (Math.abs(val - old) > 5e-4) delete state.benchNotices.limit; // fields show 3 decimals
   const applyVal = (nextVal) =>
     state.autoScale
       ? autoScaleParts(previousParts, index, nextVal)
@@ -661,7 +663,13 @@ function changePart(index, val, source) {
       else high = mid;
     }
     state.parts = applyVal(old + (val - old) * Math.max(0, low - 1e-7));
-    toast(state.mixSettings.nicotineLocked ? 'That change is limited by the nicotine target.' : 'That change is limited by the bottle volume.');
+    // The bench notice says what was asked for, where it stopped and why (and can unlock nicotine).
+    state.benchNotices.limit = {
+      id: previousParts[index].id,
+      wanted: val,
+      got: state.parts[index].pct,
+      wantedParts: applyVal(val)
+    };
   }
 
   state.edited = true;
