@@ -1405,11 +1405,11 @@ export const SEED = {
       why: 'ELFLIQ peach hero; Pulp furaneol and damascenone turn candy peach towards real fruit; Fruizee mango and lemon oil add identity and freshness',
       weakness: 'ELFLIQ peach leans on candy lactone; the lemon keeps it honest',
       settle: '2–3 days',
-      researchNote: 'Result per mL: WS-23 13.7, sweetener 3.2. Rest 2–3 days.',
+      researchNote: 'Result per mL: WS-23 15.1, sweetener 3.7, counted flavour 17.1, about 8.2 mg nicotine. Tuned for flavour rather than strength: the base is down to 2%, with more peach and mango in its place. Rest 2–3 days.',
       parts: [
-        { id: 31, pct: 55, role: 'Hero and cold' },
+        { id: 31, pct: 62, role: 'Hero and cold' },
         { id: 29, pct: 12, role: 'Peach and mango realism' },
-        { id: 28, pct: 8, role: 'Mango support' },
+        { id: 28, pct: 12, role: 'Mango support' },
         { id: 13, pct: 12, role: 'Fresh top note' }
       ]
     },
@@ -1440,13 +1440,14 @@ export const SEED = {
       match: 90,
       complexity: 4,
       profile: 'Watermelon, green freshness, lime',
-      why: 'Cirkus watermelon hero; ELFLIQ supplies the ester core, cis-3-hexenol green note and cold; lime and candy floss for contrast and chassis',
-      weakness: 'The gentlest cold of the research blends',
+      why: 'Cirkus watermelon hero; ELFLIQ supplies the ester core, cis-3-hexenol green note and cold; Pulp adds cold with little flavour of its own; lime and candy floss for contrast and chassis',
+      weakness: 'Above the advised 15% for the watermelon aroma; if it tastes perfumey, drop it back to 15–17%',
       settle: '1–2 days',
-      researchNote: 'Result per mL: WS-23 5.7, the gentlest cold of the five. Sweetener 4.9. Rest 1–2 days.',
+      researchNote: 'Result per mL: WS-23 11.1, sweetener 5.9, counted flavour 36.8, about 6.7 mg nicotine. Tuned for flavour rather than strength: the base is down from 51% to 21%, and 25% Pulp Cerise Glacée carries the cold without crowding the watermelon. Rest 1–2 days.',
       parts: [
-        { id: 22, pct: 15, role: 'Hero' },
+        { id: 22, pct: 20, role: 'Hero' },
         { id: 14, pct: 25, role: 'Ester, green and cold engine' },
+        { id: 29, pct: 25, role: 'Cold carrier' },
         { id: 13, pct: 8, role: 'Lime squeeze' },
         { id: 19, pct: 1, role: 'Chassis' }
       ]
