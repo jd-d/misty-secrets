@@ -1,5 +1,5 @@
-import { ingredients } from './data.js?v=764dd90';
-import { calculate } from './calculator.js?v=764dd90';
+import { ingredients } from './data.js?v=43ace5e';
+import { calculate } from './calculator.js?v=43ace5e';
 
 export const benchEpsilon = 1e-8;
 

@@ -1,5 +1,5 @@
-import { ingredients } from './data.js?v=764dd90';
-import { StrengthEngine } from './strength-engine.js?v=764dd90';
+import { ingredients } from './data.js?v=43ace5e';
+import { StrengthEngine } from './strength-engine.js?v=43ace5e';
 
 export function defaultMixSettings() {
   return { nicotineLocked: true, baseNic: 6, boosterAvailable: true, boosterPct: 0 };

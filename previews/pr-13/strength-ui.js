@@ -1,8 +1,8 @@
-import { ingredients } from './data.js?v=764dd90';
-import { StrengthEngine } from './strength-engine.js?v=764dd90';
-import { eligibleStrength, formatNicotine } from './calculator.js?v=764dd90';
-import { tasteCeiling } from './balance-engine.js?v=764dd90';
-import { $, $$, currentCalculation, esc, hooks, openModal, persist, state, toast, uid } from './state.js?v=764dd90';
+import { ingredients } from './data.js?v=43ace5e';
+import { StrengthEngine } from './strength-engine.js?v=43ace5e';
+import { eligibleStrength, formatNicotine } from './calculator.js?v=43ace5e';
+import { tasteCeiling } from './balance-engine.js?v=43ace5e';
+import { $, $$, currentCalculation, esc, hooks, openModal, persist, state, toast, uid } from './state.js?v=43ace5e';
 
 export function siblingIngredients(id) {
   const base = ingredients[id];

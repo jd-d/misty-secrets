@@ -1,6 +1,6 @@
-import { flavourTags, ingredients, mixProfiles } from './data.js?v=764dd90';
-import { StrengthEngine } from './strength-engine.js?v=764dd90';
-import { calculate } from './calculator.js?v=764dd90';
+import { flavourTags, ingredients, mixProfiles } from './data.js?v=43ace5e';
+import { StrengthEngine } from './strength-engine.js?v=43ace5e';
+import { calculate } from './calculator.js?v=43ace5e';
 
 export function balanceRole(p, ingList = ingredients) {
   const i = ingList[p.id];
