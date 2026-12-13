@@ -1600,6 +1600,62 @@ export const SEED = {
         { id: 29, pct: 15, role: 'Depth and cold' },
         { id: 10, pct: 3, role: 'Violet trace' }
       ]
+    },
+    {
+      id: 'preset-34',
+      name: 'Peach Banana Ice',
+      style: 'Simple',
+      research: true,
+      match: 92,
+      complexity: 3,
+      profile: 'Iced peach, banana candy, a vanilla hint',
+      why: 'ELFLIQ peach carries the cold, ethyl maltol and acids; LPV banana adds isoamyl acetate candy; a little Cirkus Sweet gives a vanilla chassis. The Strawberry Banana Ice recipe with peach in place of strawberry',
+      weakness: 'Banana can drown the peach; drop LPV Bonbon Banane to 30% and raise the peach to 65% if it does',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 11.1, sweetener 3.8, acids 2.2, counted flavour 22.8, nicotine about 8.2. Sweetener and acids sit inside the prefilled peach and banana benchmarks. Ready liquids only, so there is nothing to rest: shake well and vape.',
+      parts: [
+        { id: 31, pct: 55, role: 'Hero and cold engine' },
+        { id: 15, pct: 40, role: 'Banana candy' },
+        { id: 23, pct: 5, role: 'Vanilla chassis' }
+      ]
+    },
+    {
+      id: 'preset-35',
+      name: 'Peach Pink Lemonade Ice',
+      style: 'Layered',
+      research: true,
+      match: 90,
+      complexity: 4,
+      profile: 'Iced peach lemonade with a pink berry edge',
+      why: 'ELFLIQ peach hero and cold; Pinkman adds the pink lemonade layer (ethyl butyrate fruit, maltol, acids); Curieux lemon oil makes it a lemonade; a dash of Cirkus Sweet rounds it',
+      weakness: 'Pinkman leans grapefruit; if it turns sharp, swap 10% of it for more peach',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 10.1, sweetener 4.1, acids 2.9, counted flavour 19.0, nicotine about 8.0. All three sit inside the prefilled lemonade and peach benchmarks. Ready liquids only, so there is nothing to rest: shake well and vape.',
+      parts: [
+        { id: 31, pct: 50, role: 'Hero and cold' },
+        { id: 7, pct: 30, role: 'Pink lemonade' },
+        { id: 13, pct: 15, role: 'Lemonade top note' },
+        { id: 23, pct: 5, role: 'Rounding' }
+      ]
+    },
+    {
+      id: 'preset-36',
+      name: 'Black Cherry Cassis Ice',
+      style: 'Layered',
+      research: true,
+      match: 87,
+      complexity: 4,
+      profile: 'Dark cherry and blackcurrant, cold and tart',
+      why: 'Pulp cherry brings the cold plus furaneol and damascenone depth; Cirkus Cassis is the classic dark-fruit partner with a menthol lift; Pinkman adds fruity esters and brightness; Cirkus Sweet takes the edge off',
+      weakness: 'Tart and only lightly sweet, more cassis cordial than candy; raise Cirkus Sweet to 8–10% if you want it rounder',
+      settle: 'Shake and vape',
+      researchNote: 'Result per mL: WS-23 8.7 (near the 7.3 mg level that gave Tackett’s gains), menthol 1.0, sweetener 0.8, acids 0.8 plus lactate from the Pulp salt, nicotine about 7.6. No strawberry or peach, so it is the least sweet of the shake-and-vape blends. Ready liquids only, so there is nothing to rest: shake well and vape.',
+      parts: [
+        { id: 29, pct: 40, role: 'Hero and cold' },
+        { id: 16, pct: 40, role: 'Blackcurrant partner' },
+        { id: 7, pct: 15, role: 'Fruit brightness' },
+        { id: 23, pct: 5, role: 'Rounding' }
+      ]
     }
   ]
 };
