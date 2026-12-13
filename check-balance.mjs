@@ -4,6 +4,7 @@ import { balanceInputs, calculate, defaultMixSettings, fitParts } from './dist/c
 import { mixSuggestions, proposeBalance, rebalanceWithoutBooster } from './dist/balance-engine.js';
 
 let n = 0;
+let infeasibleStarts = 0;
 for (let r = 0; r < SEED.recipes.length; r++) {
   for (const t of [6, 7, 8]) {
     for (const strength of [0, 1, 2]) {
@@ -15,6 +16,13 @@ for (let r = 0; r < SEED.recipes.length; r++) {
       parts[0].locked = true;
       const before = structuredClone(parts);
       const result = proposeBalance(parts, selected, t, 10, settings, balancePrefs);
+      if (!calculate(before, t, 10, settings).valid) {
+        // Cutting a 0 mg ingredient can lift the nicotine floor above the target. The bench's slider
+        // refuses that edit, and the balancer must report it as invalid rather than propose a fill.
+        assert(result.invalid, `${selected.name} at ${t} mg: an infeasible start must be reported invalid`);
+        infeasibleStarts++;
+        continue;
+      }
       assert(!result.invalid);
       assert.equal(result.parts[0].pct, before[0].pct);
       assert(calculate(result.parts, t, 10, settings).valid);
@@ -37,7 +45,7 @@ let balancePrefs = { mode: 'flavour', strength: 1, ceilings: {} };
 const settings = defaultMixSettings();
 const example = proposeBalance(parts, cassis, 6, 10, settings, balancePrefs);
 assert(example.filled > 0);
-console.log(n + ' balancing scenarios passed. Cassis example:', JSON.stringify(example.changes));
+console.log(n + ' balancing scenarios passed (' + infeasibleStarts + ' infeasible starts correctly refused). Cassis example:', JSON.stringify(example.changes));
 
 // Automatic mode updates the actual recipe and recomputes from manual inputs.
 function applyAutomaticBalance(ps, selected, target, volume, mixSettings, prefs) {

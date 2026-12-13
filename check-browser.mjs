@@ -187,6 +187,88 @@ try {
   await page.goBack();
   assert.equal(new URL(page.url()).hash, '#stock', 'browser Back should return to #stock in one step');
 
+  // 8a. Resting-time chips: "Shake & vape" lists only recipes made of ready liquids.
+  await page.goto(baseUrl + '/#collection', { waitUntil: 'networkidle' });
+  await page.locator('#recipeSearch').fill('');
+  await page.locator('#recipeSearch').dispatchEvent('input');
+  await page.locator('#recipeFilter').selectOption('all');
+  await page.locator('[data-rest="none"]').click();
+  const shakeCards = await page.locator('#collectionGrid .recipe-card h3').allTextContents();
+  assert.ok(shakeCards.includes('Strawberry Raspberry Cherry Ice') && shakeCards.includes('Cassis Lemonade Ice'), `shake-and-vape list: ${shakeCards}`);
+  assert.ok(!shakeCards.includes('Banana Ice'), 'Banana Ice needs a week or more');
+  assert.equal(await page.locator('[data-rest="none"] span').textContent(), String(shakeCards.length), 'chip count matches the cards');
+  await page.locator('[data-rest="any"]').click();
+
+  // 8b. Nicotine floor: a recipe whose salts sit above the 6 mg target opens whole with the lock off,
+  // and a locked target below its floor stops at the floor instead of emptying the recipe.
+  await page.goto(baseUrl + '/#collection', { waitUntil: 'networkidle' });
+  await page.locator('#recipeSearch').fill('');
+  await page.locator('#recipeSearch').dispatchEvent('input');
+  await page.locator('[data-load="preset-13"]').click();
+  await page.waitForSelector('#nicotineLock');
+  const floorOpen = await page.evaluate(() => ({
+    parts: window.Misty.parts.map((p) => p.pct),
+    locked: document.querySelector('#nicotineLock').checked,
+    notice: document.querySelector('#benchNotice:not([hidden])')?.textContent ?? ''
+  }));
+  assert.ok(floorOpen.parts.length === 3 && floorOpen.parts.every((pct) => pct > 1), `preset-13 should open whole, got ${floorOpen.parts}`);
+  assert.equal(floorOpen.locked, false, 'nicotine lock should be off when the recipe cannot reach the target');
+  assert.ok(/can’t go down to 6 mg\/ml/.test(floorOpen.notice) && /lock has been switched off/.test(floorOpen.notice), `expected a bench notice, got: ${floorOpen.notice}`);
+  await page.locator('#nicotineLock').check();
+  await page.locator('#targetNum').fill('6');
+  await page.locator('#targetNum').dispatchEvent('change');
+  const floorClamp = await page.evaluate(() => ({ parts: window.Misty.parts.map((p) => p.pct), target: window.Misty.target }));
+  assert.ok(floorClamp.parts.every((pct) => pct > 1), `locked recipe must not empty, got ${floorClamp.parts}`);
+  assert.ok(floorClamp.target > 6, `target should stop at the recipe floor, got ${floorClamp.target}`);
+  assert.ok(/Nicotine stopped at/.test(await page.locator('#benchNotice').textContent()), 'clamped target should explain itself');
+  // A recipe that fits 6 mg opens locked again after an automatic unlock.
+  await page.goto(baseUrl + '/#collection', { waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('[data-load="preset-13"]').click();
+  await page.waitForFunction(() => !document.querySelector('#nicotineLock').checked);
+  await page.locator('.primary-nav [data-view="collection"]').click();
+  await page.locator('[data-load="preset-26"]').click();
+  await page.waitForSelector('#nicotineLock');
+  const relocked = await page.evaluate(() => ({ locked: document.querySelector('#nicotineLock').checked, target: window.Misty.target }));
+  assert.deepEqual(relocked, { locked: true, target: 6 }, 'the next recipe should reopen locked at the original target');
+  assert.equal(await page.locator('#benchNotice').isHidden(), true, 'a recipe mixed as written shows no bench notice');
+
+  // 8c. Raising the target past a recipe's maximum scales its flavours: the notice lists them and can restore them.
+  await page.locator('.primary-nav [data-view="collection"]').click();
+  await page.locator('[data-load="preset-24"]').click();
+  await page.waitForSelector('#nicotineLock');
+  await page.locator('#nicotineLock').check();
+  await page.locator('#targetNum').fill('10');
+  await page.locator('#targetNum').dispatchEvent('change');
+  await page.waitForSelector('#benchNotice:not([hidden]) .bench-notice-rows li');
+  assert.equal(await page.locator('#benchNotice .bench-notice-rows li').count(), 4, 'all four scaled flavours should be listed');
+  assert.ok(/not mixing the full recipe/.test(await page.locator('#benchNotice').textContent()));
+  await page.locator('#benchNotice .primary-action').click();
+  const restored = await page.evaluate(() => ({ parts: window.Misty.parts.map((p) => p.pct), target: window.Misty.target }));
+  assert.deepEqual(restored.parts, [45, 30, 20, 3], 'restore should put the recipe amounts back');
+  assert.ok(restored.target > 7 && restored.target <= 7.3, `restore should pick the recipe's top strength, got ${restored.target}`);
+  assert.equal(await page.locator('#benchNotice').isHidden(), true, 'notice should clear once the recipe is whole');
+
+  // 8d. A slider edit stopped by the nicotine lock explains itself and can unlock to apply the full change.
+  await page.locator('.primary-nav [data-view="collection"]').click();
+  await page.locator('[data-load="preset-25"]').click();
+  await page.waitForSelector('#nicotineLock');
+  await page.locator('#nicotineLock').check();
+  await page.locator('#targetNum').fill('7');
+  await page.locator('#targetNum').dispatchEvent('change');
+  await page.locator('.ingredient-row[data-part-id="22"] input[data-pct]').fill('6');
+  await page.locator('.ingredient-row[data-part-id="22"] input[data-pct]').dispatchEvent('change');
+  await page.waitForSelector('#benchNotice:not([hidden])');
+  const stopped = await page.evaluate(() => window.Misty.parts.find((p) => p.id === 22).pct);
+  assert.ok(stopped > 15 && stopped < 16.5, `watermelon should stop near 15.7% at 7 mg, got ${stopped}`);
+  assert.ok(/stopped at/.test(await page.locator('#benchNotice').textContent()), 'slider stop should explain itself');
+  await page.locator('#benchNotice .primary-action').click();
+  const unlockedEdit = await page.evaluate(() => ({
+    pct: window.Misty.parts.find((p) => p.id === 22).pct,
+    locked: document.querySelector('#nicotineLock').checked
+  }));
+  assert.deepEqual(unlockedEdit, { pct: 6, locked: false }, 'unlock should apply the requested 6%');
+
   // 9. Mobile viewport overflow & stacked controls check
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [hash, selector] of [

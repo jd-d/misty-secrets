@@ -9,6 +9,8 @@ import {
   weightPrecisions
 } from './data.js';
 import { StrengthEngine } from './strength-engine.js';
+import { clearBenchNotices, noteAutoScale, renderBenchNotice } from './bench-notice.js';
+import { fitsRestTier, restDays, restLabel, restTiers } from './rest-time.js';
 import {
   autoScaleParts,
   balanceInputs,
@@ -17,6 +19,7 @@ import {
   calculate,
   defaultMixSettings,
   estimatedGrams,
+  fitEmptiesRecipe,
   fitParts,
   formatNicotine,
   mixConflict,
@@ -78,7 +81,24 @@ import { fitSwap, flavourTwins, isConcentrate, twinSwapLabel } from './flavour-t
 import { canComposeIngredient, canComposeRecipe, renderCompositeSVG, renderIngredientCompositeSVG } from './recipe-compositor.js';
 
 function fit() {
+  if (state.autoUnlockedTarget != null) {
+    // The lock was only switched off for the previous recipe: restore the person's own target.
+    state.mixSettings = { ...state.mixSettings, nicotineLocked: true };
+    state.target = state.autoUnlockedTarget;
+    state.autoUnlockedTarget = null;
+  }
   const result = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
+  if (state.mixSettings.nicotineLocked && fitEmptiesRecipe(state.parts, result.parts)) {
+    // Locking would scale every flavour away (the recipe's nicotine floor is above the target).
+    // Unlock instead: the recipe mixes whole at its own strength, and relocking adopts that strength.
+    const wanted = state.target;
+    state.autoUnlockedTarget = wanted;
+    state.mixSettings = { ...state.mixSettings, nicotineLocked: false, boosterPct: 0 };
+    const c = calculate(state.parts, state.target, state.volume, state.mixSettings);
+    if (c.valid) state.target = c.actual;
+    return false; // the bench notice explains the unlock
+  }
+  if (result.changed) noteAutoScale(state.parts);
   state.parts = result.parts;
   if (result.changed) state.edited = true;
   return result.changed;
@@ -138,6 +158,7 @@ function choose(id) {
   const r = allRecipes().find((recipe) => recipe.id === id);
   if (!r) return;
   state.selected = r;
+  clearBenchNotices();
   if (r.mixSettings || validBatchVolume(r.volume)) {
     restoreMix(r);
   } else {
@@ -206,6 +227,7 @@ function card(r, compact = false) {
     </div>
     <h3>${esc(r.name)}</h3>
     ${r.parts.some((p) => p.hypothetical) ? '<span class="pill">Hypothetical variants</span>' : ''}
+    <span class="pill rest-pill${restDays(r.parts).max === 0 ? ' rest-now' : ''}">${esc(restLabel(r.parts))}</span>
     <p>${esc(r.profile)}</p>
     <div class="card-bottom">
       <span class="match">${r.match != null ? r.match + '% profile match' : 'Your creation'}</span>
@@ -334,6 +356,13 @@ function refreshLabBanner() {
   if (markup) header.insertAdjacentHTML('beforeend', markup);
 }
 
+function researchNoteHtml() {
+  const note = state.selected.researchNote;
+  if (!note) return '';
+  const label = state.edited ? 'Research note · for the original recipe' : 'Research note';
+  return `<aside class="research-note" aria-label="Research note"><span class="field-label">${label}</span><p>${esc(note)}</p></aside>`;
+}
+
 function renderLab() {
   const quick = quickPickRecipes();
   const liveRecipe = { ...state.selected, parts: state.parts };
@@ -364,6 +393,8 @@ function renderLab() {
           <p>${esc(state.selected.profile)}</p>
           ${labHeaderMedia(liveRecipe)}
         </div>
+        <div id="benchNotice" class="bench-notices" aria-live="polite" hidden></div>
+        ${researchNoteHtml()}
 
         <div class="controls">
           <div class="nicotine-controls">
@@ -433,7 +464,7 @@ function renderLab() {
           <div class="eyebrow">Behind the blend</div>
           <p>${esc(state.selected.why || 'A little of what you love, blended your way.')}</p>
           <p><strong>Flavour watch:</strong> ${esc(state.selected.weakness || 'Let your tasting notes tell the story.')}</p>
-          <span class="pill">Taste again in ${esc(state.selected.settle || '1-3 days')}</span>
+          <span class="pill">${restDays(state.parts).max === 0 ? 'Shake and vape: no resting needed' : esc(restLabel(state.parts)) + ' before tasting'}</span>
           <button id="record" class="text-button">Start a tasting note ↗</button>
         </div>
       </div>
@@ -451,6 +482,7 @@ function renderLab() {
     state.strengthUndo = null;
     resetBenchDraft();
     resetFlavourProfile();
+    clearBenchNotices();
     resetToFullRecipe();
     renderLab();
   };
@@ -482,17 +514,31 @@ function resetToFullRecipe() {
     resetBenchDraft();
   }
   state.mixSettings = { ...state.mixSettings, baseNic, boosterAvailable };
+  if (state.autoUnlockedTarget != null) {
+    // Start from the person's own target (or the recipe's stored one), not the strength an earlier
+    // floor auto-unlock adopted.
+    if (!r.mixSettings?.target) state.target = state.autoUnlockedTarget;
+    state.autoUnlockedTarget = null;
+  }
   state.parts = structuredClone(r.parts);
   state.edited = false;
   const c = currentCalculation();
-  if (!c.valid && state.mixSettings.nicotineLocked && c.used <= state.volume + 1e-8) {
-    const reach = Math.min(Math.max(state.target, Math.ceil(c.min * 100) / 100), Math.floor(c.max * 100) / 100);
-    if (Math.abs(reach - state.target) > 1e-9 && calculate(state.parts, reach, state.volume, state.mixSettings).valid) {
+  // Only a target above what the full recipe reaches moves here; a floor above the target is
+  // handled by fit()'s auto-unlock and explained in the bench notice.
+  if (!c.valid && state.mixSettings.nicotineLocked && c.used <= state.volume + 1e-8 && state.target > c.max + 1e-8) {
+    const reach = Math.floor(c.max * 100) / 100;
+    if (calculate(state.parts, reach, state.volume, state.mixSettings).valid) {
       toast(`Reset to the full recipe. Nicotine set to ${formatNicotine(reach)} mg/ml, the closest it gets at full amounts.`);
       state.target = reach;
     }
   }
   fit();
+  const after = currentCalculation();
+  if (!after.valid && state.mixSettings.nicotineLocked && state.target < after.min - 1e-8) {
+    // Below even the base's own strength, which the auto-unlock does not catch: stop at the floor.
+    state.benchNotices.clamp = { wanted: state.target, floor: after.min };
+    state.target = after.min;
+  }
 }
 
 function ingredientRow(p, index) {
@@ -512,7 +558,7 @@ function ingredientRow(p, index) {
     </div>
     <button class="remove" data-remove="${index}" aria-label="Remove ${esc(i.name)}">×</button>
     <div class="slider-wrap">
-      <input type="range" data-range="${index}" aria-label="${esc(i.name)} amount" min="0" max="${i.max}" step="${i.max <= 2 ? '.01' : '.1'}" value="${p.pct}">
+      <input type="range" data-range="${index}" aria-label="${esc(i.name)} amount" min="0" max="${Math.max(i.max, p.pct)}" step="${i.max <= 2 ? '.01' : '.1'}" value="${p.pct}">
       <span class="taste-marker" data-taste-marker aria-hidden="true" hidden></span>
     </div>
     <div class="balance-settings">
@@ -600,6 +646,8 @@ function changePart(index, val, source) {
   if (!Number.isFinite(val)) return;
   val = Math.max(0, Math.min(100, val));
   const old = previousParts[index].pct;
+  // A blur re-fires "change" with the amount already applied; that must not dismiss the stop notice.
+  if (Math.abs(val - old) > 5e-4) delete state.benchNotices.limit; // fields show 3 decimals
   const applyVal = (nextVal) =>
     state.autoScale
       ? autoScaleParts(previousParts, index, nextVal)
@@ -617,7 +665,13 @@ function changePart(index, val, source) {
       else high = mid;
     }
     state.parts = applyVal(old + (val - old) * Math.max(0, low - 1e-7));
-    toast(state.mixSettings.nicotineLocked ? 'That change is limited by the nicotine target.' : 'That change is limited by the bottle volume.');
+    // The bench notice says what was asked for, where it stopped and why (and can unlock nicotine).
+    state.benchNotices.limit = {
+      id: previousParts[index].id,
+      wanted: val,
+      got: state.parts[index].pct,
+      wantedParts: applyVal(val)
+    };
   }
 
   state.edited = true;
@@ -786,6 +840,7 @@ function renderWeights({ preserveBenchDraft = false } = {}) {
   const c = currentCalculation();
   renderNicotineControls(c);
   renderMixBench(c, preserveBenchDraft);
+  renderBenchNotice(c);
   renderBatchScaleSlot();
   renderFlavourProfile(c);
 
@@ -1069,6 +1124,11 @@ function saveRecipe() {
 }
 
 function filteredRecipes() {
+  return recipesBeforeRest().filter((r) => fitsRestTier(r, state.rest));
+}
+
+/** Search and the type filter, before the resting-time chips (the chips show counts from this list). */
+function recipesBeforeRest() {
   const q = state.query.toLowerCase();
   return allRecipes()
     .filter((r) => (r.name + ' ' + r.profile).toLowerCase().includes(q))
@@ -1078,7 +1138,8 @@ function filteredRecipes() {
         (state.filter === 'favs' && state.saved.favs.includes(r.id)) ||
         (state.filter === 'custom' && r.id.startsWith('custom-')) ||
         (state.filter === 'simple' && r.style === 'Simple') ||
-        (state.filter === 'layered' && r.style === 'Layered')
+        (state.filter === 'layered' && r.style === 'Layered') ||
+        (state.filter === 'research' && r.research)
     )
     .sort((a, b) =>
       state.sort === 'name'
@@ -1092,9 +1153,30 @@ function filteredRecipes() {
 function renderCollectionGrid() {
   const grid = $('#collectionGrid');
   if (!grid) return;
+  renderRestChips();
   const list = filteredRecipes();
   grid.innerHTML = list.map((r) => card(r)).join('') || '<p class="no-results">No recipes here yet. Try another filter.</p>';
   bindCards();
+}
+
+function renderRestChips() {
+  const slot = $('#restChips');
+  if (!slot) return;
+  const base = recipesBeforeRest();
+  slot.innerHTML =
+    '<span class="field-label">Resting time</span>' +
+    restTiers
+      .map((t) => {
+        const count = base.filter((r) => fitsRestTier(r, t.id)).length;
+        return `<button type="button" class="rest-chip" data-rest="${t.id}" aria-pressed="${state.rest === t.id}">${t.label} <span>${count}</span></button>`;
+      })
+      .join('');
+  slot.querySelectorAll('[data-rest]').forEach((b) => {
+    b.onclick = () => {
+      state.rest = b.dataset.rest;
+      renderCollectionGrid();
+    };
+  });
 }
 
 function renderCollection() {
@@ -1110,6 +1192,7 @@ function renderCollection() {
         <option value="favs">My favourites</option>
         <option value="simple">Simple blends</option>
         <option value="layered">Layered blends</option>
+        <option value="research">Research blends</option>
         <option value="custom">My creations</option>
       </select>
       <select id="recipeSort" class="select" aria-label="Sort recipes">
@@ -1119,6 +1202,7 @@ function renderCollection() {
       </select>
       <button id="newBlend" class="primary">＋ A blank canvas</button>
     </div>
+    <div id="restChips" class="rest-chips" role="group" aria-label="Filter by resting time"></div>
     <div id="collectionGrid" class="collection-grid"></div>
     <p class="micro" style="margin-top:25px">Profile match is a playful score for the collection’s berry, cooling and candy flavour theme. Complexity describes the blend, not its quality.</p>`;
 

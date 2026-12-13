@@ -4,6 +4,7 @@ import { balanceInputs, benchNumber, fitParts, formatNicotine, tasteReference } 
 import { benchEpsilon, captureBenchState, compareBench, flexibleBenchTotal, flexibleIngredientMl } from './bench-engine.js';
 import { $, $$, benchSignature, currentCalculation, esc, hooks, resetBenchDraft, state, toast } from './state.js';
 import { keepCharacterBottle } from './flavour-profile.js';
+import { noteAutoScale } from './bench-notice.js';
 
 export function captureBench(result = currentCalculation()) {
   return captureBenchState(state.parts, state.target, state.volume, state.mixSettings, result);
@@ -351,7 +352,10 @@ export function addBenchIngredient(ingredient) {
   state.edited = true;
   if (!state.flexibleVolume) {
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
-    if (fitted.changed) state.parts = fitted.parts;
+    if (fitted.changed) {
+      noteAutoScale(state.parts);
+      state.parts = fitted.parts;
+    }
   }
 }
 
@@ -376,7 +380,10 @@ export function removeBenchIngredient(index) {
     state.parts.splice(index, 1);
     state.edited = true;
     const fitted = fitParts(state.parts, state.target, state.volume, state.mixSettings, state.strengthMode);
-    if (fitted.changed) state.parts = fitted.parts;
+    if (fitted.changed) {
+      noteAutoScale(state.parts);
+      state.parts = fitted.parts;
+    }
   }
   hooks.renderParts();
   hooks.renderWeights();

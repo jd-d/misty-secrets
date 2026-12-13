@@ -66,6 +66,7 @@ export const state = {
   stockArtOverrides: new Map(),
   query: '',
   filter: 'all',
+  rest: 'any',
   sort: 'match',
   mixingUnit: loadMixingUnit(),
   weightPrecision: loadWeightPrecision(),
@@ -77,6 +78,8 @@ export const state = {
   benchEditing: false,
   benchDrawerOpen: false,
   benchSession: null,
+  autoUnlockedTarget: null,
+  benchNotices: {},
   profilePins: new Set(),
   profileDraft: null,
   profileExpanded: false

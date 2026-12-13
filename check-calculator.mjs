@@ -6,6 +6,7 @@ import {
   autoScaleParts,
   calculate,
   defaultMixSettings,
+  fitEmptiesRecipe,
   fitParts,
   recipeBatchVolume,
   recipeNameKey,
@@ -54,6 +55,50 @@ assert.ok(Math.abs(ref.totalG - 11.306) < 0.001);
 assert.equal(calculate([{ id: 2, pct: 75, role: 'test' }], 6, 10, defaultMixSettings()).valid, false);
 assert.equal(calculate([], 8, 10, defaultMixSettings()).actual, 8);
 console.log(`${checks} recipe/strength/batch combinations verified; reference weights and infeasible mix checks passed.`);
+
+// Resting time comes from the ingredients: ready liquids, shortfills and additives need none.
+{
+  const { restDays, restLabel, fitsRestTier } = await import('./dist/rest-time.js');
+  const byId = (id) => SEED.recipes.find((r) => r.id === id);
+  assert.equal(restLabel(byId('preset-21').parts), 'Shake and vape');
+  assert.deepEqual(restDays(byId('preset-28').parts), { min: 7, max: 15 }, 'MacDiyer banana sets Banana Ice');
+  assert.equal(restLabel(byId('preset-24').parts), 'Ready now, better after up to 5 days');
+  assert.equal(fitsRestTier(byId('preset-28'), '7'), false);
+  assert.equal(fitsRestTier(byId('preset-28'), 'any'), true);
+  const shakeAndVape = SEED.recipes.filter((r) => fitsRestTier(r, 'none'));
+  for (const r of shakeAndVape) {
+    assert.ok(r.parts.every((p) => !ingredients[p.id].maturationTime), `${r.name} has no aroma that needs resting`);
+  }
+  for (const r of SEED.recipes.filter((x) => x.research && x.researchNote)) {
+    const m = r.researchNote.match(/Rest(?: it)? (\d+)–(\d+) days/);
+    if (m) assert.deepEqual([+m[1], +m[2]], Object.values(restDays(r.parts)), `${r.name}: note's resting time matches its ingredients`);
+  }
+  console.log(`Resting time: ${shakeAndVape.length} shake-and-vape recipes; research notes agree with their ingredients.`);
+}
+
+// Nicotine floor: a locked target below a recipe's floor must never silently empty the recipe.
+{
+  const settings = defaultMixSettings();
+  const heisenbergIce = SEED.recipes.find((r) => r.name === 'Heisenberg Blackcurrant Ice');
+  const at = (r, t) => fitParts(structuredClone(r.parts), t, 10, settings, false).parts;
+  assert.equal(fitEmptiesRecipe(heisenbergIce.parts, at(heisenbergIce, 6)), true, 'preset-13 cannot reach 6 mg with a 6 mg base');
+  assert.equal(fitEmptiesRecipe(heisenbergIce.parts, at(heisenbergIce, 8)), false);
+  assert.equal(fitEmptiesRecipe(cassis.parts, at(cassis, 6)), false);
+  const unlocked = { ...settings, nicotineLocked: false, boosterPct: 0 };
+  const whole = calculate(structuredClone(heisenbergIce.parts), 6, 10, unlocked);
+  assert.ok(whole.valid && whole.actual > 6, 'unlocked, the recipe mixes whole at its own strength');
+  let floorCases = 0;
+  for (const r of SEED.recipes) {
+    for (const volume of [10, 30, 100]) {
+      const fitted = fitParts(structuredClone(r.parts), 6, volume, settings, false).parts;
+      if (!fitEmptiesRecipe(r.parts, fitted)) continue;
+      floorCases++;
+      const c = calculate(structuredClone(r.parts), 6, volume, unlocked);
+      assert.ok(c.valid && c.rows.some((row) => row.id !== 0 && row.pct > 0), `${r.name} must mix whole when unlocked`);
+    }
+  }
+  console.log(`Nicotine floor: ${floorCases} preset/batch cases above 6 mg fall back to an unlocked whole recipe.`);
+}
 
 // Zero and sub-6 targets, manual booster, live nicotine and no-booster checks
 let parts = [{ id: 16, pct: 50, role: 'berry' }];

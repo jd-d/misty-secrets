@@ -184,6 +184,12 @@ export function autoScaleParts(ps, index, newPct) {
   });
 }
 
+/** True when fitting would scale every unlocked flavour part to (near) zero, i.e. empty the recipe. */
+export function fitEmptiesRecipe(before, after) {
+  const hadFlavour = before.some((p) => !p.locked && p.pct > 1e-9);
+  return hadFlavour && after.every((p) => p.locked || p.pct < 1e-6);
+}
+
 export function fitParts(ps, target, volume, settings, strengthMode = false, ingList = ingredients) {
   if (strengthMode && settings.nicotineLocked) return { changed: false, parts: ps };
   const original = balanceInputs(ps);
